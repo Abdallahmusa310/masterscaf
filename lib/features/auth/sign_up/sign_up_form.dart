@@ -1,14 +1,13 @@
-// lib/features/auth/widgets/sign_up_form.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
-import 'package:masterscaf/core/helper/app_constans.dart';
+import 'package:masterscaf/core/error/error_mapper.dart';
 import 'package:masterscaf/core/helper/validators.dart';
-import 'package:masterscaf/core/theme/app_colors.dart';
-import 'package:masterscaf/core/widgets/shared_boutton.dart';
-import 'package:masterscaf/core/widgets/shared_textfield.dart';
+import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/widgets/SharedTextFeild.dart';
+import 'package:masterscaf/core/widgets/Sharedboutton.dart';
+import 'package:masterscaf/features/auth/data/auth_repository.dart';
 import 'package:masterscaf/features/auth/data/department_field.dart';
 import 'package:masterscaf/features/auth/password_textfield%20.dart';
 
@@ -24,10 +23,12 @@ class _SignUpFormState extends State<SignUpForm> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _auth = AuthRepository();
 
   String? _departmentId;
   bool _loading = false;
   String? _error;
+  String? _info;
 
   @override
   void dispose() {
@@ -38,26 +39,43 @@ class _SignUpFormState extends State<SignUpForm> {
   }
 
   Future<void> _submit() async {
+    if (_loading) return;
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
+    if (_departmentId == null) {
+      setState(() => _error = 'Select your department.');
+      return;
+    }
 
     setState(() {
       _loading = true;
       _error = null;
+      _info = null;
     });
 
-    // TODO: replace with
-    // await Supabase.instance.client.auth.signUp(
-    //   email: _emailController.text.trim(),
-    //   password: _passwordController.text,
-    //   data: {'name': _nameController.text.trim(), 'department_id': _departmentId},
-    // );
-    // and map AuthException to a clear message.
-    await Future<void>.delayed(const Duration(seconds: 1));
-    if (!mounted) return;
-
-    setState(() => _loading = false);
-    context.go(AppConstants.homeScreen);
+    try {
+      final res = await _auth.signUp(
+        name: _nameController.text,
+        email: _emailController.text,
+        password: _passwordController.text,
+        departmentId: _departmentId!,
+      );
+      if (!mounted) return;
+      if (res.session == null) {
+        // Email confirmation is ON: no session until the email is confirmed.
+        setState(
+          () =>
+              _info = 'Check your email to confirm your account, then log in.',
+        );
+      }
+      // With a session, the router moves to the account-status screen by itself.
+    } catch (e) {
+      debugPrint('SIGN UP ERROR: ${e.runtimeType} -> $e');
+      if (!mounted) return;
+      setState(() => _error = mapError(e));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -108,6 +126,20 @@ class _SignUpFormState extends State<SignUpForm> {
           if (_error != null) ...[
             SizedBox(height: 14.h),
             ErrorBanner(message: _error!),
+          ],
+          if (_info != null) ...[
+            SizedBox(height: 14.h),
+            Container(
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: const Color(0xFFDCFCE7),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Text(
+                _info!,
+                style: const TextStyle(color: Color(0xFF15803D)),
+              ),
+            ),
           ],
         ],
       ),

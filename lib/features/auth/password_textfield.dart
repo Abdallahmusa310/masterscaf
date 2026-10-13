@@ -1,8 +1,8 @@
 // lib/core/widgets/password_text_field.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:masterscaf/core/theme/app_colors.dart';
-import 'package:masterscaf/core/widgets/shared_textfield.dart';
+import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/widgets/SharedTextFeild.dart';
 
 class PasswordTextField extends StatefulWidget {
   const PasswordTextField({

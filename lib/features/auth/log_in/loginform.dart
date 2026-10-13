@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
-import 'package:masterscaf/core/theme/app_colors.dart';
+import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/core/theme/appfont_extntion.dart';
-import 'package:masterscaf/core/widgets/shared_boutton.dart';
-import 'package:masterscaf/core/widgets/shared_textfield.dart';
+import 'package:masterscaf/core/widgets/Sharedboutton.dart';
+import 'package:masterscaf/core/widgets/SharedTextFeild.dart';
 import 'package:masterscaf/features/auth/data/auth_repository.dart';
 import 'package:masterscaf/features/auth/password_textfield%20.dart'; // after renaming the file
 
@@ -54,22 +54,15 @@ class _LoginFormState extends State<LoginForm> {
     });
 
     try {
-      final role = await _auth.signIn(email: email, password: password);
-      if (!mounted) return;
-      _onSignedIn(role);
+      await _auth.signIn(email: email, password: password);
+      // The router redirects by role once the session is ready.
     } catch (e) {
+      debugPrint('LOGIN ERROR: ${e.runtimeType} -> $e');
       if (!mounted) return;
       setState(() => _error = mapError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
-  }
-
-  void _onSignedIn(AppRole role) {
-    // TODO (next step): context.go(...) by role once the router redirect exists.
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Signed in as ${role.name}')));
   }
 
   @override

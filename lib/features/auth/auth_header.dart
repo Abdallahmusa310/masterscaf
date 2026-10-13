@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:masterscaf/core/theme/app_colors.dart';
+import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/core/theme/appfont_extntion.dart';
 
 class AuthHeader extends StatelessWidget {
@@ -16,7 +16,11 @@ class AuthHeader extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SvgPicture.asset('assets/svg/logo.svg', width: 64.w, height: 64.w),
+        SvgPicture.asset(
+          'assets/svg/masterscaf_logo_light_bg.svg',
+          width: 240.w, // width only: keeps the logo's aspect ratio
+          fit: BoxFit.contain,
+        ),
         SizedBox(height: 18.h),
         Text(
           title,

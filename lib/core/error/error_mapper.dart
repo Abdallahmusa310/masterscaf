@@ -43,6 +43,7 @@ String mapError(Object error) {
 
 String _mapAuth(AuthException e) {
   final msg = e.message.toLowerCase();
+
   if (msg.contains('invalid login credentials')) {
     return 'Invalid email or password.';
   }
@@ -58,6 +59,12 @@ String _mapAuth(AuthException e) {
   if (msg.contains('password') && msg.contains('characters')) {
     return 'Password is too short.';
   }
+  if (msg.contains('different from the old password')) {
+    return 'Choose a password different from your current one.';
+  }
+  if (msg.contains('reauthentication') || msg.contains('recent login')) {
+    return 'Please log out and log in again, then retry.';
+  }
   return _generic;
 }
 
@@ -67,5 +74,6 @@ String _mapPostgrest(PostgrestException e) {
     if (text.contains(entry.key)) return entry.value;
   }
   if (e.code == '42501') return 'You are not allowed to do this.';
+    if (e.code == '23505') return 'This value is already used by someone else.';
   return _generic;
 }

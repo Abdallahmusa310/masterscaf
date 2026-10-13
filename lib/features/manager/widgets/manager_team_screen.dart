@@ -1,0 +1,41 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:masterscaf/core/helper/app_constans.dart';
+import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/widgets/shared_appbar.dart';
+import 'package:masterscaf/features/attendance/widgets/check_in_card.dart';
+import 'package:masterscaf/features/dashboard/widgets/daily_overview.dart';
+
+class ManagerTeamScreen extends StatelessWidget {
+  const ManagerTeamScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Appcolors.backgroundcolor,
+      body: SafeArea(
+        top: false,
+        child: CustomScrollView(
+          slivers: [
+            const SharedSliverAppBar(showBack: true),
+            SliverPadding(
+              padding: EdgeInsets.all(20.w),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate([
+                  // The manager also checks in and out, like everyone else.
+                  const CheckInCard(),
+                  SizedBox(height: 20.h),
+                  // RLS limits this to the manager's own department (and themselves).
+                  const DailyOverview(
+                    title: 'Team attendance',
+                    employeeBasePath: AppConstants.managerTeamBase,
+                  ),
+                ]),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

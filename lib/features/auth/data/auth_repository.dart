@@ -28,10 +28,35 @@ class AuthRepository {
     return fetchRole();
   }
 
-  /// Asks the database for the role. The UI never decides permissions.
+  /// The role and status always come from the database, never from the UI.
+  /// The profile is created by a DB trigger as employee/pending.
+  Future<AuthResponse> signUp({
+    required String name,
+    required String email,
+    required String password,
+    required String departmentId,
+  }) {
+    return _client.auth.signUp(
+      email: email.trim(),
+      password: password,
+      data: {'name': name.trim(), 'department_id': departmentId},
+    );
+  }
+
   Future<AppRole> fetchRole() async {
     final result = await _client.rpc('my_app_role');
     return roleFromString(result as String?);
+  }
+
+  /// pending | active | rejected | disabled (own profile only, enforced by RLS).
+  Future<String> fetchAccountStatus() async {
+    final uid = _client.auth.currentUser!.id;
+    final row = await _client
+        .from('profiles')
+        .select('status')
+        .eq('id', uid)
+        .single();
+    return row['status'] as String;
   }
 
   Future<void> signOut() => _client.auth.signOut();
