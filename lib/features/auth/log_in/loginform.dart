@@ -7,7 +7,7 @@ import 'package:masterscaf/core/theme/appfont_extntion.dart';
 import 'package:masterscaf/core/widgets/Sharedboutton.dart';
 import 'package:masterscaf/core/widgets/SharedTextFeild.dart';
 import 'package:masterscaf/features/auth/data/auth_repository.dart';
-import 'package:masterscaf/features/auth/password_textfield%20.dart'; // after renaming the file
+import 'package:masterscaf/features/auth/password_textfield.dart'; // after renaming the file
 
 class LoginForm extends StatefulWidget {
   const LoginForm({super.key});
