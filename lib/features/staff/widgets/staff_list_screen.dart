@@ -88,7 +88,7 @@ class _StaffListScreenState extends State<StaffListScreen> {
         onRefresh: _load,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [const SharedSliverAppBar(showBack: true), ..._body()],
+          slivers: [const SharedSliverAppBar(showBack: false), ..._body()],
         ),
       ),
     );

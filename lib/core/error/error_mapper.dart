@@ -29,6 +29,7 @@ const Map<String, String> _codeMessages = {
   'CANNOT_DECIDE_OWN_REQUEST': 'You cannot decide on your own request.',
   'NOT_PENDING': 'This request was already handled.',
   'CANNOT_CANCEL': 'This request can no longer be cancelled.',
+  'INVALID_RATING': 'Rating must be a number from 1 to 10.',
 };
 
 /// Turns any error (Auth, RPC codes, network) into a short, friendly message.
@@ -74,6 +75,6 @@ String _mapPostgrest(PostgrestException e) {
     if (text.contains(entry.key)) return entry.value;
   }
   if (e.code == '42501') return 'You are not allowed to do this.';
-    if (e.code == '23505') return 'This value is already used by someone else.';
+  if (e.code == '23505') return 'This value is already used by someone else.';
   return _generic;
 }

@@ -5,12 +5,13 @@ import 'package:masterscaf/core/widgets/app_transitions.dart';
 import 'package:masterscaf/features/attendance/widgets/attendance_details_screen.dart';
 import 'package:masterscaf/features/attendance/widgets/attendance_history_screen.dart';
 import 'package:masterscaf/features/attendance/widgets/hr_attendance_screen.dart';
+import 'package:masterscaf/features/attendance/widgets/reports_screen.dart';
+import 'package:masterscaf/features/audit/widgets/audit_log_screen.dart';
 import 'package:masterscaf/features/auth/data/auth_repository.dart';
 import 'package:masterscaf/features/auth/data/auth_session.dart';
 import 'package:masterscaf/features/auth/log_in/login_screen.dart';
 import 'package:masterscaf/features/auth/pending/pending_screen.dart';
 import 'package:masterscaf/features/auth/sign_up/sign_up_screen.dart';
-import 'package:masterscaf/features/common/coming_soon_screen.dart';
 import 'package:masterscaf/features/employee/widgets/employee_home_screen.dart';
 import 'package:masterscaf/features/employee/widgets/employee_shell.dart';
 import 'package:masterscaf/features/hr/widgets/hr_dashboard_screen.dart';
@@ -23,6 +24,7 @@ import 'package:masterscaf/features/leave/widgets/new_leave_request_screen.dart'
 import 'package:masterscaf/features/manager/widgets/manager_shell.dart';
 import 'package:masterscaf/features/manager/widgets/manager_team_screen.dart';
 import 'package:masterscaf/features/profile/widgets/profile_screen.dart';
+import 'package:masterscaf/features/setting/widgets/settings_screen.dart';
 import 'package:masterscaf/features/splash/splash_screen.dart';
 import 'package:masterscaf/features/staff/widgets/staff_details_screen.dart';
 import 'package:masterscaf/features/staff/widgets/staff_list_screen.dart';
@@ -201,12 +203,7 @@ final GoRouter router = GoRouter(
           routes: [_tab(AppConstants.hrAttendance, const HrAttendanceScreen())],
         ),
         StatefulShellBranch(
-          routes: [
-            _tab(
-              AppConstants.hrReports,
-              const ComingSoonScreen(title: 'Reports'),
-            ),
-          ],
+          routes: [_tab(AppConstants.hrReports, const ReportsScreen())],
         ),
         StatefulShellBranch(
           routes: [_tab(AppConstants.hrProfile, const ProfileScreen())],
@@ -221,6 +218,22 @@ final GoRouter router = GoRouter(
         return appPage(state: state, child: const NewAccountsScreen());
       },
     ),
+
+    // HR: settings (work hours, leave days, weekend, holidays).
+    GoRoute(
+      path: AppConstants.hrSettings,
+      pageBuilder: (BuildContext context, GoRouterState state) {
+        return appPage(state: state, child: const SettingsScreen());
+      },
+    ),
+    // HR: audit log (read-only).
+    GoRoute(
+      path: AppConstants.hrAudit,
+      pageBuilder: (BuildContext context, GoRouterState state) {
+        return appPage(state: state, child: const AuditLogScreen());
+      },
+    ),
+
     _staffDetailsRoute(base: AppConstants.hrStaff, canManage: true),
     _staffDetailsRoute(base: AppConstants.managerTeamBase, canManage: false),
 

@@ -150,7 +150,7 @@ class _HrAttendanceScreenState extends State<HrAttendanceScreen> {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            const SharedSliverAppBar(showBack: true),
+            const SharedSliverAppBar(showBack: false),
             SliverPadding(
               padding: EdgeInsets.all(16.w),
               sliver: SliverList(

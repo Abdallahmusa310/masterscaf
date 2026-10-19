@@ -39,6 +39,15 @@ class AccountsRepository {
     }).toList();
   }
 
+  /// How many sign-ups wait for HR (used by the HR dashboard tile).
+  Future<int> countPending() async {
+    final rows = await _client
+        .from('profiles')
+        .select('id')
+        .eq('status', 'pending');
+    return (rows as List).length;
+  }
+
   /// status: 'active' or 'rejected'. RLS only lets HR do this.
   Future<void> setStatus(String id, String status) async {
     final updated = await _client

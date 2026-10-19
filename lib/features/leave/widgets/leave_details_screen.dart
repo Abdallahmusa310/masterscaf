@@ -25,8 +25,8 @@ class _Step {
   final _StepState state;
 }
 
-/// One leave request. The owner can cancel it while pending; HR (step 1) and the
-/// department manager (step 2) can approve or reject it when it is their turn.
+/// One leave request. The owner can cancel it while pending; the department
+/// manager (step 1) and HR (step 2) can approve or reject it when it is their turn.
 /// The buttons are only a convenience: the database enforces who may do what.
 class LeaveDetailsScreen extends StatefulWidget {
   const LeaveDetailsScreen({super.key, required this.id});
@@ -50,7 +50,7 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
 
   bool _isOwn(LeaveRequest r) => r.employeeId == _uid;
 
-  /// It is my turn to decide (HR on step 1, the manager on step 2, never on my own request).
+  /// It is my turn to decide (manager on step 1, HR on step 2, never on my own request).
   bool _canDecide(LeaveRequest r) {
     if (_isOwn(r)) return false;
     final role = AuthSession.instance.role;
@@ -181,62 +181,62 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
     }
   }
 
+  /// Submitted -> Department manager (only when the request needs one) -> HR review.
+  /// Each stage is read from the approvals, so old requests that HR reviewed first
+  /// are still shown correctly.
   List<_Step> _steps(LeaveRequest r) {
     final hr = r.approvalFor('hr');
     final mgr = r.approvalFor('manager');
     final cancelled = r.status == 'cancelled';
+    final rejected = r.status == 'rejected';
 
     String decided(LeaveApproval a) {
       final label = a.decision == 'approved' ? 'Approved' : 'Rejected';
       return '$label · ${_stamp.format(a.decidedAt)}';
     }
 
-    final steps = <_Step>[
-      _Step('Submitted', _stamp.format(r.createdAt), _StepState.done),
-    ];
-
-    if (hr != null) {
-      steps.add(
-        _Step(
-          'HR review',
-          decided(hr),
-          hr.decision == 'approved' ? _StepState.done : _StepState.rejected,
-        ),
-      );
-    } else {
-      steps.add(
-        _Step(
-          'HR review',
-          cancelled ? 'Cancelled before review' : 'Waiting for HR',
-          cancelled ? _StepState.idle : _StepState.waiting,
-        ),
-      );
-    }
-
-    if (r.needsManager) {
-      if (mgr != null) {
-        steps.add(
-          _Step(
-            'Department manager',
-            decided(mgr),
-            mgr.decision == 'approved' ? _StepState.done : _StepState.rejected,
-          ),
-        );
-      } else if (r.status == 'pending_manager') {
-        steps.add(
-          const _Step(
-            'Department manager',
-            'Waiting for the department manager',
-            _StepState.waiting,
-          ),
-        );
-      } else {
-        steps.add(
-          const _Step('Department manager', 'After HR review', _StepState.idle),
+    _Step stage(
+      String title,
+      LeaveApproval? approval, {
+      required bool myTurn,
+      required String waitingText,
+      required String idleText,
+    }) {
+      if (approval != null) {
+        return _Step(
+          title,
+          decided(approval),
+          approval.decision == 'approved'
+              ? _StepState.done
+              : _StepState.rejected,
         );
       }
+      if (cancelled) {
+        return _Step(title, 'Cancelled before review', _StepState.idle);
+      }
+      if (rejected) return _Step(title, 'Not reached', _StepState.idle);
+      if (myTurn) return _Step(title, waitingText, _StepState.waiting);
+      return _Step(title, idleText, _StepState.idle);
     }
-    return steps;
+
+    return [
+      _Step('Submitted', _stamp.format(r.createdAt), _StepState.done),
+      if (r.needsManager)
+        stage(
+          'Department manager',
+          mgr,
+          myTurn: r.status == 'pending_manager',
+          waitingText: 'Waiting for the department manager',
+          idleText: 'After HR review',
+        ),
+      stage(
+        'HR review',
+        hr,
+        myTurn: r.status == 'pending_hr',
+        waitingText: 'Waiting for HR',
+        idleText: 'After the manager review',
+      ),
+    ];
   }
 
   @override

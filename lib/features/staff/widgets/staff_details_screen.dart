@@ -1,3 +1,4 @@
+// lib/features/staff/widgets/staff_details_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -13,11 +14,12 @@ import 'package:masterscaf/features/attendance/data/attendance_format.dart';
 import 'package:masterscaf/features/attendance/widgets/monthly_attendance_list.dart';
 import 'package:masterscaf/features/auth/data/department_field.dart';
 import 'package:masterscaf/features/leave/widgets/employee_leave_section.dart';
+import 'package:masterscaf/features/rating/widgets/employee_rating_section.dart';
 import 'package:masterscaf/features/staff/data/staff_member.dart';
 import 'package:masterscaf/features/staff/data/staff_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// One employee: details + leave + attendance history.
+/// One employee: details + rating + leave + attendance history.
 /// [canManage] (HR only) shows the edit / disable actions. Managers see read-only data.
 /// [basePath] is where this screen lives, used to open a record's details.
 class StaffDetailsScreen extends StatefulWidget {
@@ -283,6 +285,14 @@ class _StaffDetailsScreenState extends State<StaffDetailsScreen> {
                   onTap: _toggleStatus,
                 ),
               ],
+            ],
+
+            // Rating: the department manager rates; HR and others read only.
+            if (!_isSelf) ...[
+              SizedBox(height: 24.h),
+              Text('Rating', style: AppText.title),
+              SizedBox(height: 8.h),
+              EmployeeRatingSection(employeeId: widget.employeeId),
             ],
 
             // Leave: remaining balance + all requests (dates, days, status, details).

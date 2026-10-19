@@ -5,6 +5,7 @@ import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/core/widgets/shared_appbar.dart';
 import 'package:masterscaf/features/attendance/widgets/check_in_card.dart';
 import 'package:masterscaf/features/dashboard/widgets/daily_overview.dart';
+import 'package:masterscaf/features/holiday/widgets/next_holiday_card.dart';
 
 class ManagerTeamScreen extends StatelessWidget {
   const ManagerTeamScreen({super.key});
@@ -24,6 +25,7 @@ class ManagerTeamScreen extends StatelessWidget {
                 delegate: SliverChildListDelegate([
                   // The manager also checks in and out, like everyone else.
                   const CheckInCard(),
+                  const NextHolidayCard(),
                   SizedBox(height: 20.h),
                   // RLS limits this to the manager's own department (and themselves).
                   const DailyOverview(

@@ -20,6 +20,9 @@ class AppConstants {
   static const String managerTeamBase = '/manager/team';
   static const String myLeave = '/my/leave';
   static const String hrLeave = '/hr/leave';
+  static const String hrSettings = '/hr/settings';
+  static const String hrAudit = '/hr/audit';
+  static const String newAccountsScreen = 'newAccountsScreen';
 
   // Shared "my ..." screens, open to every active role.
   static const String myRoot = '/my';

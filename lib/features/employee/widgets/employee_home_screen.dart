@@ -5,6 +5,7 @@ import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/shared_appbar.dart';
 import 'package:masterscaf/features/attendance/widgets/check_in_card.dart';
+import 'package:masterscaf/features/holiday/widgets/next_holiday_card.dart';
 import 'package:masterscaf/features/profile/data/profile_repository.dart';
 
 class EmployeeHomeScreen extends StatefulWidget {
@@ -60,6 +61,7 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
                   ),
                   SizedBox(height: 20.h),
                   const CheckInCard(),
+                  const NextHolidayCard(),
                 ]),
               ),
             ),

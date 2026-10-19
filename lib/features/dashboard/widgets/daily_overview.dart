@@ -10,10 +10,12 @@ import 'package:masterscaf/core/widgets/SharedTextFeild.dart';
 import 'package:masterscaf/features/attendance/data/attendance_format.dart';
 import 'package:masterscaf/features/dashboard/data/daily_repository.dart';
 import 'package:masterscaf/features/dashboard/data/daily_row.dart';
+import 'package:masterscaf/features/dashboard/data/employee_codes_repository.dart';
 
 /// Summary cards + the day's list. Shared by HR (everyone) and managers (their team).
 /// Put it inside a scrolling parent (it does not scroll by itself).
 /// [employeeBasePath] is where an employee's details screen lives for this role.
+/// Search matches the employee name or Employee ID only.
 class DailyOverview extends StatefulWidget {
   const DailyOverview({
     super.key,
@@ -30,9 +32,11 @@ class DailyOverview extends StatefulWidget {
 
 class _DailyOverviewState extends State<DailyOverview> {
   final _repo = DailyRepository();
+  final _codesRepo = EmployeeCodesRepository();
 
   late DateTime _day;
   List<DailyRow> _rows = [];
+  Map<String, String> _codes = {}; // employee id -> Employee ID
   bool _loading = true;
   String? _error;
 
@@ -69,8 +73,20 @@ class _DailyOverviewState extends State<DailyOverview> {
     });
     try {
       final rows = await _repo.fetchDay(_day);
+      // Employee IDs only help the search, so a failure here must not break the screen.
+      var codes = _codes;
+      if (codes.isEmpty) {
+        try {
+          codes = await _codesRepo.fetch();
+        } catch (e) {
+          debugPrint('CODES ERROR: ${e.runtimeType} -> $e');
+        }
+      }
       if (!mounted) return;
-      setState(() => _rows = rows);
+      setState(() {
+        _rows = rows;
+        _codes = codes;
+      });
     } catch (e) {
       debugPrint('DAILY ERROR: ${e.runtimeType} -> $e');
       if (!mounted) return;
@@ -95,11 +111,17 @@ class _DailyOverviewState extends State<DailyOverview> {
     _ => true,
   };
 
+  bool _matchesQuery(DailyRow r, String q) {
+    if (q.isEmpty) return true;
+    final code = (_codes[r.employeeId] ?? '').toLowerCase();
+    return r.name.toLowerCase().contains(q) || code.contains(q);
+  }
+
   List<DailyRow> get _visible {
     final q = _query.trim().toLowerCase();
     return _rows
         .where(_matchesFilter)
-        .where((r) => q.isEmpty || r.name.toLowerCase().contains(q))
+        .where((r) => _matchesQuery(r, q))
         .toList();
   }
 
@@ -190,7 +212,7 @@ class _DailyOverviewState extends State<DailyOverview> {
       ],
       SizedBox(height: 16.h),
       SharedTextFeild(
-        hintText: 'Search employee',
+        hintText: 'Search by name or ID',
         textcolor: Appcolors.black,
         prefix: const Icon(Icons.search, color: Appcolors.hint),
         onChanged: (v) => setState(() => _query = v),

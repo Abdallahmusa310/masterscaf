@@ -13,6 +13,7 @@ import 'package:masterscaf/core/widgets/shared_appbar.dart';
 import 'package:masterscaf/features/auth/data/auth_repository.dart';
 import 'package:masterscaf/features/auth/data/auth_session.dart';
 import 'package:masterscaf/features/profile/data/profile_repository.dart';
+import 'package:masterscaf/features/rating/widgets/my_rating_card.dart';
 
 /// Shared by Employee, Manager and HR. It is a tab, so no back button.
 class ProfileScreen extends StatefulWidget {
@@ -194,6 +195,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
             ),
+            // Employees see the rating their manager gave them. Managers are never rated.
+            if (AuthSession.instance.role == AppRole.employee) ...[
+              SizedBox(height: 12.h),
+              const MyRatingCard(),
+            ],
             SizedBox(height: 20.h),
 
             // Managers and HR check in and take leave too: their own
@@ -209,6 +215,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Icons.beach_access_outlined,
                 'My leave',
                 () => context.push(AppConstants.myLeave),
+              ),
+              SizedBox(height: 12.h),
+            ],
+
+            // Only HR controls the company rules.
+            if (AuthSession.instance.role == AppRole.hr) ...[
+              _linkTile(
+                Icons.settings_outlined,
+                'Settings',
+                () => context.push(AppConstants.hrSettings),
+              ),
+              SizedBox(height: 12.h),
+              _linkTile(
+                Icons.fact_check_outlined,
+                'Audit log',
+                () => context.push(AppConstants.hrAudit),
               ),
               SizedBox(height: 12.h),
             ],
