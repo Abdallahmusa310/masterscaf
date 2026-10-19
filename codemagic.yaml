@@ -1,5 +1,5 @@
 workflows:
-  ios-debug:
+  ios-release:
     name: iOS Unsigned Build
     max_build_duration: 120
     instance_type: mac_mini_m2
@@ -17,3 +17,4 @@ workflows:
     artifacts:
       - build/ios/iphoneos/*.app
       - /tmp/xcodebuild_logs/*.log
+
