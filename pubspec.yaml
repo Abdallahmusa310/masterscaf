@@ -23,7 +23,11 @@ dependencies:
   url_launcher: ^6.3.3
   share_plus: ^13.3.1
   excel: ^4.0.6
+  package_info_plus: ^10.2.2
+  easy_localization: ^3.0.8
 
+  intl: any
+  path_provider: any
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -45,6 +49,7 @@ flutter:
   assets:
     - assets/fonts/
     - assets/svg/
+    - assets/translation/
 
   fonts:
     - family: Inter

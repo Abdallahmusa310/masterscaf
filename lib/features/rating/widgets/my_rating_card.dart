@@ -1,12 +1,14 @@
 // lib/features/rating/widgets/my_rating_card.dart
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
+import 'package:masterscaf/core/helper/digits.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/features/rating/data/rating_repository.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
 /// Read-only card in Profile: the rating the employee's manager gave them.
 class MyRatingCard extends StatefulWidget {
@@ -75,7 +77,10 @@ class _MyRatingCardState extends State<MyRatingCard> {
           ErrorBanner(message: _error!),
           TextButton(
             onPressed: _load,
-            child: Text('Retry', style: AppText.link),
+            child: Text(
+              context.tr(LocaleKeys.common_retry),
+              style: AppText.link,
+            ),
           ),
         ],
       );
@@ -91,12 +96,22 @@ class _MyRatingCardState extends State<MyRatingCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Rating from your manager', style: AppText.bodyBold),
+                Text(
+                  context.tr(LocaleKeys.rating_from_manager),
+                  style: AppText.bodyBold,
+                ),
                 SizedBox(height: 2.h),
                 Text(
                   r == null
-                      ? 'No rating yet'
-                      : 'Updated ${DateFormat('d MMM yyyy').format(r.updatedAt)}',
+                      ? context.tr(LocaleKeys.rating_none)
+                      : context.tr(
+                          LocaleKeys.rating_updated,
+                          namedArgs: {
+                            'date': westernDigits(
+                              DateFormat('d MMM yyyy').format(r.updatedAt),
+                            ),
+                          },
+                        ),
                   style: AppText.caption,
                 ),
               ],

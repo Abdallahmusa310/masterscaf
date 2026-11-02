@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -12,8 +13,10 @@ import 'package:masterscaf/features/auth/data/auth_repository.dart';
 import 'package:masterscaf/features/auth/data/auth_session.dart';
 import 'package:masterscaf/features/leave/data/leave_models.dart';
 import 'package:masterscaf/features/leave/data/leave_repository.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
-/// Leave requests to review. HR sees everyone's, a manager sees their department's.
+/// Leave requests to review. HR sees everyone's (once the manager has passed
+/// them on), a manager sees their department's.
 /// Used as the Requests tab (manager) and as a pushed page (HR).
 class LeaveRequestsScreen extends StatefulWidget {
   const LeaveRequestsScreen({
@@ -40,7 +43,7 @@ class _LeaveRequestsScreenState extends State<LeaveRequestsScreen> {
   String _query = '';
   String _filter = 'review'; // review | approved | rejected | all
 
-  /// The stage this user decides: HR is step 1, the manager is step 2.
+  /// The stage this user decides: the manager is step 1, HR is step 2.
   String get _reviewStatus => AuthSession.instance.role == AppRole.manager
       ? 'pending_manager'
       : 'pending_hr';
@@ -124,7 +127,7 @@ class _LeaveRequestsScreenState extends State<LeaveRequestsScreen> {
         ErrorBanner(message: _error!),
         TextButton(
           onPressed: _load,
-          child: Text('Retry', style: AppText.link),
+          child: Text(context.tr(LocaleKeys.common_retry), style: AppText.link),
         ),
       ];
     }
@@ -133,10 +136,10 @@ class _LeaveRequestsScreenState extends State<LeaveRequestsScreen> {
     final visible = _visible;
 
     return [
-      Text('Leave requests', style: AppText.h1),
+      Text(context.tr(LocaleKeys.leave_requests_title), style: AppText.h1),
       SizedBox(height: 12.h),
       SharedTextFeild(
-        hintText: 'Search name or ID',
+        hintText: context.tr(LocaleKeys.leave_search_hint),
         textcolor: Appcolors.black,
         prefix: const Icon(Icons.search, color: Appcolors.hint),
         onChanged: (v) => setState(() => _query = v),
@@ -145,10 +148,16 @@ class _LeaveRequestsScreenState extends State<LeaveRequestsScreen> {
       Wrap(
         spacing: 8.w,
         children: [
-          _chip('To review ($toReview)', 'review'),
-          _chip('Approved', 'approved'),
-          _chip('Rejected', 'rejected'),
-          _chip('All', 'all'),
+          _chip(
+            context.tr(
+              LocaleKeys.leave_chip_review,
+              namedArgs: {'count': '$toReview'},
+            ),
+            'review',
+          ),
+          _chip(context.tr(LocaleKeys.leave_chip_approved), 'approved'),
+          _chip(context.tr(LocaleKeys.leave_chip_rejected), 'rejected'),
+          _chip(context.tr(LocaleKeys.leave_chip_all), 'all'),
         ],
       ),
       if (_error != null) ...[
@@ -162,8 +171,8 @@ class _LeaveRequestsScreenState extends State<LeaveRequestsScreen> {
           child: Center(
             child: Text(
               _filter == 'review'
-                  ? 'No requests waiting for your decision.'
-                  : 'No matching requests.',
+                  ? context.tr(LocaleKeys.leave_empty_review)
+                  : context.tr(LocaleKeys.leave_empty_filtered),
               style: AppText.secondary,
             ),
           ),
@@ -207,12 +216,12 @@ class _LeaveRequestsScreenState extends State<LeaveRequestsScreen> {
               ),
               SizedBox(height: 2.h),
               Text(
-                '${r.employeeCode ?? 'No ID'} · ${leaveRangeLabel(r.startDate, r.endDate)}',
+                '${r.employeeCode ?? context.tr(LocaleKeys.leave_no_id)} · ${leaveRangeLabel(r.startDate, r.endDate)}',
                 style: AppText.caption,
               ),
               SizedBox(height: 4.h),
               Text(
-                '${r.days} ${r.days == 1 ? 'day' : 'days'} · ${r.comment}',
+                '${LocaleKeys.leave_days.plural(r.days)} · ${r.comment}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppText.secondary,

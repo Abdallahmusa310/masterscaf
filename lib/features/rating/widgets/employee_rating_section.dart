@@ -1,13 +1,15 @@
 // lib/features/rating/widgets/employee_rating_section.dart
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
+import 'package:masterscaf/core/helper/digits.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/Sharedboutton.dart';
 import 'package:masterscaf/features/rating/data/rating_repository.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
 /// Inside the employee details page.
 /// The department manager can rate (1..10), renew and remove. HR and others only read.
@@ -80,9 +82,9 @@ class _EmployeeRatingSectionState extends State<EmployeeRatingSection> {
       await _repo.rate(widget.employeeId, value);
       await _load(quiet: true);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Rating saved')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr(LocaleKeys.rating_saved))),
+      );
     } catch (e) {
       debugPrint('RATING SAVE ERROR: ${e.runtimeType} -> $e');
       if (!mounted) return;
@@ -97,27 +99,30 @@ class _EmployeeRatingSectionState extends State<EmployeeRatingSection> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Remove this rating?', style: AppText.title),
+        title: Text(
+          ctx.tr(LocaleKeys.rating_remove_title),
+          style: AppText.title,
+        ),
         content: Text(
-          'The employee will have no rating until you rate again.',
+          ctx.tr(LocaleKeys.rating_remove_message),
           style: AppText.body,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppText.link),
+            child: Text(ctx.tr(LocaleKeys.common_cancel), style: AppText.link),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
-              'Remove',
+              ctx.tr(LocaleKeys.rating_remove_confirm),
               style: AppText.link.copyWith(color: Appcolors.error),
             ),
           ),
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
 
     setState(() {
       _removing = true;
@@ -127,9 +132,9 @@ class _EmployeeRatingSectionState extends State<EmployeeRatingSection> {
       await _repo.delete(widget.employeeId);
       await _load(quiet: true);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Rating removed')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr(LocaleKeys.rating_removed))),
+      );
     } catch (e) {
       debugPrint('RATING REMOVE ERROR: ${e.runtimeType} -> $e');
       if (!mounted) return;
@@ -155,7 +160,10 @@ class _EmployeeRatingSectionState extends State<EmployeeRatingSection> {
           ErrorBanner(message: _error!),
           TextButton(
             onPressed: _load,
-            child: Text('Retry', style: AppText.link),
+            child: Text(
+              context.tr(LocaleKeys.common_retry),
+              style: AppText.link,
+            ),
           ),
         ],
       );
@@ -176,9 +184,14 @@ class _EmployeeRatingSectionState extends State<EmployeeRatingSection> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Current rating', style: AppText.secondary),
               Text(
-                current == null ? 'No rating yet' : '${current.rating} / 10',
+                context.tr(LocaleKeys.rating_current),
+                style: AppText.secondary,
+              ),
+              Text(
+                current == null
+                    ? context.tr(LocaleKeys.rating_none)
+                    : '${current.rating} / 10',
                 style: AppText.bodyBold,
               ),
             ],
@@ -186,16 +199,27 @@ class _EmployeeRatingSectionState extends State<EmployeeRatingSection> {
           if (current != null) ...[
             SizedBox(height: 2.h),
             Align(
-              alignment: Alignment.centerRight,
+              // End of the line in both directions (right in English, left in Arabic).
+              alignment: AlignmentDirectional.centerEnd,
               child: Text(
-                'Updated ${DateFormat('d MMM yyyy').format(current.updatedAt)}',
+                context.tr(
+                  LocaleKeys.rating_updated,
+                  namedArgs: {
+                    'date': westernDigits(
+                      DateFormat('d MMM yyyy').format(current.updatedAt),
+                    ),
+                  },
+                ),
                 style: AppText.caption,
               ),
             ),
           ],
           if (_canRate) ...[
             SizedBox(height: 16.h),
-            Text('Choose a rating (1 to 10)', style: AppText.secondary),
+            Text(
+              context.tr(LocaleKeys.rating_choose),
+              style: AppText.secondary,
+            ),
             SizedBox(height: 8.h),
             Wrap(
               spacing: 8.w,
@@ -212,7 +236,7 @@ class _EmployeeRatingSectionState extends State<EmployeeRatingSection> {
             ),
             SizedBox(height: 16.h),
             Sharedboutton(
-              text: 'Save rating',
+              text: context.tr(LocaleKeys.rating_save),
               color: canSave ? Appcolors.orange : Appcolors.border,
               colortext: canSave ? Appcolors.white : Appcolors.hint,
               width: double.infinity,
@@ -224,7 +248,7 @@ class _EmployeeRatingSectionState extends State<EmployeeRatingSection> {
             if (current != null) ...[
               SizedBox(height: 10.h),
               Sharedboutton(
-                text: 'Remove rating',
+                text: context.tr(LocaleKeys.rating_remove),
                 color: Appcolors.white,
                 bordercolor: Appcolors.error,
                 colortext: Appcolors.error,
@@ -266,7 +290,10 @@ class _RatingChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Rating $value',
+      label: context.tr(
+        LocaleKeys.rating_chip_label,
+        namedArgs: {'value': '$value'},
+      ),
       child: Material(
         color: selected ? Appcolors.orange : Appcolors.white,
         shape: RoundedRectangleBorder(

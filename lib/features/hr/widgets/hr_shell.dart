@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masterscaf/core/widgets/role_shell.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
 class HrShell extends StatelessWidget {
   const HrShell({super.key, required this.navigationShell});
@@ -11,31 +13,31 @@ class HrShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return RoleShell(
       navigationShell: navigationShell,
-      destinations: const [
+      destinations: [
         NavigationDestination(
-          icon: Icon(Icons.dashboard_outlined),
-          selectedIcon: Icon(Icons.dashboard),
-          label: 'Dashboard',
+          icon: const Icon(Icons.dashboard_outlined),
+          selectedIcon: const Icon(Icons.dashboard),
+          label: LocaleKeys.hr_nav_dashboard.tr(),
         ),
         NavigationDestination(
-          icon: Icon(Icons.groups_outlined),
-          selectedIcon: Icon(Icons.groups),
-          label: 'Staff',
+          icon: const Icon(Icons.groups_outlined),
+          selectedIcon: const Icon(Icons.groups),
+          label: LocaleKeys.hr_nav_staff.tr(),
         ),
         NavigationDestination(
-          icon: Icon(Icons.fact_check_outlined),
-          selectedIcon: Icon(Icons.fact_check),
-          label: 'Attendance',
+          icon: const Icon(Icons.fact_check_outlined),
+          selectedIcon: const Icon(Icons.fact_check),
+          label: LocaleKeys.hr_nav_attendance.tr(),
         ),
         NavigationDestination(
-          icon: Icon(Icons.bar_chart_outlined),
-          selectedIcon: Icon(Icons.bar_chart),
-          label: 'Reports',
+          icon: const Icon(Icons.bar_chart_outlined),
+          selectedIcon: const Icon(Icons.bar_chart),
+          label: LocaleKeys.hr_nav_reports.tr(),
         ),
         NavigationDestination(
-          icon: Icon(Icons.person_outline),
-          selectedIcon: Icon(Icons.person),
-          label: 'Profile',
+          icon: const Icon(Icons.person_outline),
+          selectedIcon: const Icon(Icons.person),
+          label: LocaleKeys.hr_nav_profile.tr(),
         ),
       ],
     );

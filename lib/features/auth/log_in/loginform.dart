@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
@@ -7,7 +8,8 @@ import 'package:masterscaf/core/theme/appfont_extntion.dart';
 import 'package:masterscaf/core/widgets/Sharedboutton.dart';
 import 'package:masterscaf/core/widgets/SharedTextFeild.dart';
 import 'package:masterscaf/features/auth/data/auth_repository.dart';
-import 'package:masterscaf/features/auth/password_textfield.dart'; // after renaming the file
+import 'package:masterscaf/features/auth/password_textfield.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
 class LoginForm extends StatefulWidget {
   const LoginForm({super.key});
@@ -40,11 +42,16 @@ class _LoginFormState extends State<LoginForm> {
 
     // UX validation only. Real security is enforced by the backend.
     if (email.isEmpty || password.isEmpty) {
-      setState(() => _error = 'Enter your email and password.');
+      setState(() {
+        _error = context.tr(LocaleKeys.login_enter_credentials);
+      });
       return;
     }
+
     if (!email.contains('@')) {
-      setState(() => _error = 'Enter a valid email.');
+      setState(() {
+        _error = context.tr(LocaleKeys.login_invalid_email);
+      });
       return;
     }
 
@@ -72,23 +79,26 @@ class _LoginFormState extends State<LoginForm> {
       children: [
         SharedTextFeild(
           controller: _emailController,
-          hintText: 'Email',
+          hintText: context.tr(LocaleKeys.login_email),
           textcolor: Appcolors.black,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           autocorrect: false,
         ),
         SizedBox(height: 12.h),
+
         PasswordTextField(
           controller: _passwordController,
+          hintText: context.tr(LocaleKeys.login_password),
           onFieldSubmitted: (_) => _submit(),
         ),
+
         Align(
           alignment: Alignment.centerRight,
           child: TextButton(
-            onPressed: () {}, // TODO: forgot password (Week 2)
+            onPressed: () {}, // TODO: forgot password
             child: Text(
-              'Forgot password?',
+              context.tr(LocaleKeys.login_forgot_password),
               style: const TextStyle().appFont.copyWith(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w500,
@@ -97,9 +107,11 @@ class _LoginFormState extends State<LoginForm> {
             ),
           ),
         ),
+
         SizedBox(height: 4.h),
+
         Sharedboutton(
-          text: 'Login',
+          text: context.tr(LocaleKeys.login_button),
           color: Appcolors.orange,
           width: double.infinity,
           height: 52.h,
@@ -107,6 +119,7 @@ class _LoginFormState extends State<LoginForm> {
           isLoading: _loading,
           onTap: _submit,
         ),
+
         if (_error != null) ...[
           SizedBox(height: 14.h),
           ErrorBanner(message: _error!),

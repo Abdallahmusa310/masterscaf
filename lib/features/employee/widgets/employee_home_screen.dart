@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:masterscaf/core/widgets/pull_refresh.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/shared_appbar.dart';
@@ -27,45 +29,59 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
   Future<void> _loadName() async {
     try {
       final name = await ProfileRepository().fetchMyName();
-      if (mounted) setState(() => _name = name);
+      if (mounted) {
+        setState(() => _name = name);
+      }
     } catch (_) {
-      // The name is cosmetic: keep the greeting without it.
+      // Keep the screen usable if loading the name fails.
     }
   }
 
   String get _greeting {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'Good morning';
-    if (h < 18) return 'Good afternoon';
-    return 'Good evening';
+    final hour = DateTime.now().hour;
+
+    if (hour < 12) {
+      return LocaleKeys.home_good_morning.tr();
+    }
+
+    if (hour < 18) {
+      return LocaleKeys.home_good_afternoon.tr();
+    }
+
+    return LocaleKeys.home_good_evening.tr();
   }
 
   @override
   Widget build(BuildContext context) {
+    final locale = context.locale;
+    final date = DateFormat(
+      'EEEE, d MMM yyyy',
+      locale.languageCode,
+    ).format(DateTime.now());
+
     return Scaffold(
       backgroundColor: Appcolors.backgroundcolor,
       body: SafeArea(
         top: false,
-        child: CustomScrollView(
-          slivers: [
-            const SharedSliverAppBar(),
-            SliverPadding(
-              padding: EdgeInsets.all(20.w),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  Text(_greeting, style: AppText.secondary),
-                  Text(_name ?? ' ', style: AppText.h1),
-                  Text(
-                    DateFormat('EEEE, d MMM yyyy').format(DateTime.now()),
-                    style: AppText.secondary,
-                  ),
-                  SizedBox(height: 20.h),
-                  const CheckInCard(),
-                  const NextHolidayCard(),
-                ]),
+        child: PullRefresh(
+          child: CustomScrollView(
+            slivers: [
+              const SharedSliverAppBar(),
+              SliverPadding(
+                padding: EdgeInsets.all(20.w),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    Text(_greeting, style: AppText.secondary),
+                    Text(_name ?? ' ', style: AppText.h1),
+                    Text(date, style: AppText.secondary),
+                    SizedBox(height: 20.h),
+                    const CheckInCard(),
+                    const NextHolidayCard(),
+                  ]),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

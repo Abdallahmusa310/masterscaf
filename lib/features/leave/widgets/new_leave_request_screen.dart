@@ -1,9 +1,10 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
+import 'package:masterscaf/core/helper/digits.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/Sharedboutton.dart';
@@ -11,6 +12,7 @@ import 'package:masterscaf/core/widgets/SharedTextFeild.dart';
 import 'package:masterscaf/core/widgets/app_page.dart';
 import 'package:masterscaf/features/leave/data/leave_models.dart';
 import 'package:masterscaf/features/leave/data/leave_repository.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
 class NewLeaveRequestScreen extends StatefulWidget {
   const NewLeaveRequestScreen({super.key});
@@ -100,8 +102,9 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
     });
     try {
       final d = await _repo.previewDays(start, end);
-      if (!mounted || _start != start || _end != end)
+      if (!mounted || _start != start || _end != end) {
         return; // dates changed meanwhile
+      }
       setState(() => _days = d);
     } catch (e) {
       debugPrint('PREVIEW DAYS ERROR: ${e.runtimeType} -> $e');
@@ -120,11 +123,15 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
     FocusScope.of(context).unfocus();
 
     if (_start == null || _end == null) {
-      setState(() => _error = 'Select the start and end dates.');
+      setState(
+        () => _error = context.tr(LocaleKeys.leave_new_select_dates_error),
+      );
       return;
     }
     if (_comment.text.trim().isEmpty) {
-      setState(() => _error = 'Please write a comment.');
+      setState(
+        () => _error = context.tr(LocaleKeys.leave_new_comment_required),
+      );
       return;
     }
 
@@ -139,9 +146,9 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
         comment: _comment.text.trim(),
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Request sent')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr(LocaleKeys.leave_new_sent))),
+      );
       context.pop(true);
     } catch (e) {
       debugPrint('SUBMIT LEAVE ERROR: ${e.runtimeType} -> $e');
@@ -160,8 +167,8 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
         SizedBox(height: 4.h),
         Sharedboutton(
           text: value == null
-              ? 'Select date'
-              : DateFormat('EEE, d MMM yyyy').format(value),
+              ? context.tr(LocaleKeys.leave_new_select_date)
+              : westernDigits(DateFormat('EEE, d MMM yyyy').format(value)),
           color: Appcolors.white,
           bordercolor: Appcolors.border,
           colortext: value == null ? Appcolors.hint : Appcolors.black,
@@ -177,7 +184,10 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
   Widget _summary() {
     if (_start == null || _end == null) return const SizedBox.shrink();
     if (_daysLoading) {
-      return Text('Counting working days…', style: AppText.caption);
+      return Text(
+        context.tr(LocaleKeys.leave_new_counting),
+        style: AppText.caption,
+      );
     }
     if (_daysError != null) return ErrorBanner(message: _daysError!);
 
@@ -197,20 +207,26 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
         children: [
           Text(
             days == 0
-                ? 'No working days in this range.'
-                : '$days working ${days == 1 ? 'day' : 'days'}',
+                ? context.tr(LocaleKeys.leave_new_no_working_days)
+                : LocaleKeys.leave_working_days.plural(days),
             style: AppText.bodyBold,
           ),
           Text(
-            'Weekends and holidays are not counted.',
+            context.tr(LocaleKeys.leave_new_not_counted),
             style: AppText.caption,
           ),
           if (after != null && days > 0) ...[
             SizedBox(height: 6.h),
             Text(
               after < 0
-                  ? 'Not enough balance (you have $remaining).'
-                  : 'Remaining after this request: $after',
+                  ? context.tr(
+                      LocaleKeys.leave_new_not_enough,
+                      namedArgs: {'remaining': '$remaining'},
+                    )
+                  : context.tr(
+                      LocaleKeys.leave_new_remaining_after,
+                      namedArgs: {'after': '$after'},
+                    ),
               style: AppText.secondary.copyWith(
                 color: after < 0 ? Appcolors.errorFg : Appcolors.textSecondary,
               ),
@@ -226,26 +242,26 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
     return AppPage(
       showBack: true,
       children: [
-        Text('New leave request', style: AppText.h1),
+        Text(context.tr(LocaleKeys.leave_new_title), style: AppText.h1),
         SizedBox(height: 16.h),
-        _dateButton('From', _start, _pickStart),
+        _dateButton(context.tr(LocaleKeys.leave_new_from), _start, _pickStart),
         SizedBox(height: 12.h),
-        _dateButton('To', _end, _pickEnd),
+        _dateButton(context.tr(LocaleKeys.leave_new_to), _end, _pickEnd),
         SizedBox(height: 12.h),
         _summary(),
         SizedBox(height: 16.h),
-        Text('Comment', style: AppText.caption),
+        Text(context.tr(LocaleKeys.leave_comment), style: AppText.caption),
         SizedBox(height: 4.h),
         SharedTextFeild(
           controller: _comment,
-          hintText: 'Reason for your leave',
+          hintText: context.tr(LocaleKeys.leave_new_reason_hint),
           textcolor: Appcolors.black,
           minLines: 3,
           maxLines: 5,
         ),
         SizedBox(height: 20.h),
         Sharedboutton(
-          text: 'Submit request',
+          text: context.tr(LocaleKeys.leave_new_submit),
           color: Appcolors.orange,
           width: double.infinity,
           height: 52.h,

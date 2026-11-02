@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
 import 'package:masterscaf/core/helper/validators.dart';
@@ -40,10 +42,15 @@ class _SignUpFormState extends State<SignUpForm> {
 
   Future<void> _submit() async {
     if (_loading) return;
+
     FocusScope.of(context).unfocus();
+
     if (!_formKey.currentState!.validate()) return;
+
     if (_departmentId == null) {
-      setState(() => _error = 'Select your department.');
+      setState(() {
+        _error = context.tr(LocaleKeys.auth_select_department);
+      });
       return;
     }
 
@@ -60,18 +67,19 @@ class _SignUpFormState extends State<SignUpForm> {
         password: _passwordController.text,
         departmentId: _departmentId!,
       );
+
       if (!mounted) return;
+
       if (res.session == null) {
-        // Email confirmation is ON: no session until the email is confirmed.
-        setState(
-          () =>
-              _info = 'Check your email to confirm your account, then log in.',
-        );
+        setState(() {
+          _info = context.tr(LocaleKeys.auth_confirm_email_message);
+        });
       }
-      // With a session, the router moves to the account-status screen by itself.
     } catch (e) {
       debugPrint('SIGN UP ERROR: ${e.runtimeType} -> $e');
+
       if (!mounted) return;
+
       setState(() => _error = mapError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -88,7 +96,7 @@ class _SignUpFormState extends State<SignUpForm> {
         children: [
           SharedTextFeild(
             controller: _nameController,
-            hintText: 'Full name',
+            hintText: context.tr(LocaleKeys.auth_full_name),
             textcolor: Appcolors.black,
             keyboardType: TextInputType.name,
             textInputAction: TextInputAction.next,
@@ -97,7 +105,7 @@ class _SignUpFormState extends State<SignUpForm> {
           SizedBox(height: 12.h),
           SharedTextFeild(
             controller: _emailController,
-            hintText: 'Work email',
+            hintText: context.tr(LocaleKeys.auth_work_email),
             textcolor: Appcolors.black,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
@@ -115,7 +123,7 @@ class _SignUpFormState extends State<SignUpForm> {
           ),
           SizedBox(height: 24.h),
           Sharedboutton(
-            text: 'Create account',
+            text: context.tr(LocaleKeys.auth_create_account),
             color: Appcolors.orange,
             width: double.infinity,
             height: 52.h,

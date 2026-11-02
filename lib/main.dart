@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:masterscaf/core/config/config.dart';
@@ -7,6 +8,7 @@ import 'package:masterscaf/core/app/masterscaff_app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await EasyLocalization.ensureInitialized();
 
   // Fails early with a clear message if the keys were not passed.
   if (AppConfig.supabaseUrl.isEmpty || AppConfig.supabaseAnonKey.isEmpty) {
@@ -21,5 +23,14 @@ Future<void> main() async {
     anonKey: AppConfig.supabaseAnonKey,
   );
 
-  runApp(const ProviderScope(child: MasterscaffApp()));
+  runApp(
+    EasyLocalization(
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      path: 'assets/translation',
+      fallbackLocale: const Locale('en'),
+      // Used only on the very first run; after that the saved choice wins.
+      startLocale: const Locale('en'),
+      child: const ProviderScope(child: MasterscaffApp()),
+    ),
+  );
 }

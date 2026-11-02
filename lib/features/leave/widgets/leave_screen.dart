@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,8 @@ import 'package:masterscaf/core/widgets/app_page.dart';
 import 'package:masterscaf/features/attendance/data/attendance_format.dart';
 import 'package:masterscaf/features/leave/data/leave_models.dart';
 import 'package:masterscaf/features/leave/data/leave_repository.dart';
+import 'package:masterscaf/features/leave/widgets/leave_balance_card.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
 /// My leave: balance + my requests. Used as the Leave tab (employee)
 /// and as a pushed page "My leave" (manager and HR).
@@ -99,19 +102,18 @@ class _LeaveScreenState extends State<LeaveScreen> {
         ErrorBanner(message: _error!),
         TextButton(
           onPressed: _load,
-          child: Text('Retry', style: AppText.link),
+          child: Text(context.tr(LocaleKeys.common_retry), style: AppText.link),
         ),
       ];
     }
 
-    final b = _balance!;
     return [
-      Text('Leave', style: AppText.h1),
+      Text(context.tr(LocaleKeys.leave_title), style: AppText.h1),
       SizedBox(height: 12.h),
-      _balanceCard(b),
+      LeaveBalanceCard(balance: _balance!),
       SizedBox(height: 12.h),
       Sharedboutton(
-        text: 'New request',
+        text: context.tr(LocaleKeys.leave_new_request),
         color: Appcolors.orange,
         width: double.infinity,
         height: 52.h,
@@ -123,64 +125,21 @@ class _LeaveScreenState extends State<LeaveScreen> {
         ErrorBanner(message: _error!),
       ],
       SizedBox(height: 20.h),
-      Text('My requests', style: AppText.title),
+      Text(context.tr(LocaleKeys.leave_my_requests), style: AppText.title),
       SizedBox(height: 8.h),
       if (_requests.isEmpty)
         Padding(
           padding: EdgeInsets.symmetric(vertical: 24.h),
           child: Center(
-            child: Text('No leave requests yet.', style: AppText.secondary),
+            child: Text(
+              context.tr(LocaleKeys.leave_no_requests_yet),
+              style: AppText.secondary,
+            ),
           ),
         )
       else
         for (final r in _requests) ...[_item(r), SizedBox(height: 8.h)],
     ];
-  }
-
-  Widget _balanceCard(LeaveBalance b) {
-    final used = b.approved + b.pending;
-    final progress = b.total == 0 ? 0.0 : (used / b.total).clamp(0.0, 1.0);
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Appcolors.white,
-        borderRadius: BorderRadius.circular(16.r),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Remaining this year', style: AppText.secondary),
-          SizedBox(height: 4.h),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text('${b.remaining}', style: AppText.h1),
-              SizedBox(width: 6.w),
-              Padding(
-                padding: EdgeInsets.only(bottom: 3.h),
-                child: Text('of ${b.total} days', style: AppText.secondary),
-              ),
-            ],
-          ),
-          SizedBox(height: 10.h),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 8.h,
-              color: Appcolors.orange,
-              backgroundColor: Appcolors.border,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            '${b.approved} taken · ${b.pending} pending',
-            style: AppText.caption,
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _item(LeaveRequest r) {
@@ -210,7 +169,7 @@ class _LeaveScreenState extends State<LeaveScreen> {
               ),
               SizedBox(height: 4.h),
               Text(
-                '${r.days} ${r.days == 1 ? 'day' : 'days'}',
+                LocaleKeys.leave_days.plural(r.days),
                 style: AppText.secondary,
               ),
               SizedBox(height: 2.h),

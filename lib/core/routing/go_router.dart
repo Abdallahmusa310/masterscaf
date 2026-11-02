@@ -21,6 +21,7 @@ import 'package:masterscaf/features/leave/widgets/leave_details_screen.dart';
 import 'package:masterscaf/features/leave/widgets/leave_requests_screen.dart';
 import 'package:masterscaf/features/leave/widgets/leave_screen.dart';
 import 'package:masterscaf/features/leave/widgets/new_leave_request_screen.dart';
+import 'package:masterscaf/features/location/work_location_sscreen.dart';
 import 'package:masterscaf/features/manager/widgets/manager_shell.dart';
 import 'package:masterscaf/features/manager/widgets/manager_team_screen.dart';
 import 'package:masterscaf/features/profile/widgets/profile_screen.dart';
@@ -225,6 +226,10 @@ final GoRouter router = GoRouter(
       pageBuilder: (BuildContext context, GoRouterState state) {
         return appPage(state: state, child: const SettingsScreen());
       },
+    ),
+    GoRoute(
+      path: AppConstants.hrWorkLocations,
+      builder: (context, state) => const WorkLocationsScreen(),
     ),
     // HR: audit log (read-only).
     GoRoute(

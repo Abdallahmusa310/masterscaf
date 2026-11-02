@@ -1,6 +1,8 @@
-import 'package:intl/intl.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:masterscaf/core/helper/digits.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/features/attendance/data/attendance_format.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
 class LeaveApproval {
   const LeaveApproval({
@@ -8,18 +10,24 @@ class LeaveApproval {
     required this.decision,
     required this.decidedAt,
     this.note,
+    this.isAuto = false,
   });
 
-  final String step; // hr | manager
+  final String step; // manager | hr
   final String decision; // approved | rejected
   final String? note;
   final DateTime decidedAt;
+
+  /// true when the database job passed the manager step on its own
+  /// (no manager decision within the deadline). HR still decides finally.
+  final bool isAuto;
 
   factory LeaveApproval.fromJson(Map<String, dynamic> json) => LeaveApproval(
     step: json['step'] as String,
     decision: json['decision'] as String,
     note: json['note'] as String?,
     decidedAt: DateTime.parse(json['decided_at'] as String).toLocal(),
+    isAuto: (json['is_auto'] as bool?) ?? false,
   );
 }
 
@@ -113,40 +121,53 @@ class LeaveBalance {
   );
 }
 
+// The labels below are read when a screen builds. Every screen that shows them
+// also uses context.tr(...), so it rebuilds (and re-reads them) when the
+// language changes.
+
 /// What the employee sees: only Accepted / Processing / Rejected (+ Cancelled).
 StatusInfo leaveStatusInfo(String status) => switch (status) {
-  'approved' => const StatusInfo(
-    'Accepted',
+  'approved' => StatusInfo(
+    LocaleKeys.leave_status_accepted.tr(),
     Appcolors.successBg,
     Appcolors.successFg,
   ),
-  'rejected' => const StatusInfo(
-    'Rejected',
+  'rejected' => StatusInfo(
+    LocaleKeys.leave_status_rejected.tr(),
     Appcolors.errorBg,
     Appcolors.errorFg,
   ),
-  'cancelled' => const StatusInfo(
-    'Cancelled',
+  'cancelled' => StatusInfo(
+    LocaleKeys.leave_status_cancelled.tr(),
     Appcolors.neutralBg,
     Appcolors.textSecondary,
   ),
-  _ => const StatusInfo('Processing', Appcolors.warningBg, Appcolors.warningFg),
+  _ => StatusInfo(
+    LocaleKeys.leave_status_processing.tr(),
+    Appcolors.warningBg,
+    Appcolors.warningFg,
+  ),
 };
 
+/// Dates follow the app language (month names) but always use 0-9 digits.
 String leaveRangeLabel(DateTime start, DateTime end) {
-  if (start == end) return DateFormat('EEE, d MMM yyyy').format(start);
-  return '${DateFormat('d MMM').format(start)} – ${DateFormat('d MMM yyyy').format(end)}';
+  if (start == end) {
+    return westernDigits(DateFormat('EEE, d MMM yyyy').format(start));
+  }
+  return westernDigits(
+    '${DateFormat('d MMM').format(start)} – ${DateFormat('d MMM yyyy').format(end)}',
+  );
 }
 
 /// What HR and managers see: the real stage of the request.
 StatusInfo leaveStaffStatusInfo(String status) => switch (status) {
-  'pending_hr' => const StatusInfo(
-    'Waiting for HR',
+  'pending_hr' => StatusInfo(
+    LocaleKeys.leave_waiting_hr.tr(),
     Appcolors.warningBg,
     Appcolors.warningFg,
   ),
-  'pending_manager' => const StatusInfo(
-    'Waiting for manager',
+  'pending_manager' => StatusInfo(
+    LocaleKeys.leave_status_waiting_manager.tr(),
     Appcolors.infoBg,
     Appcolors.infoFg,
   ),

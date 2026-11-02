@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,7 @@ import 'package:masterscaf/core/helper/app_constans.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/features/leave/data/leave_repository.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
 /// HR dashboard card: leave requests waiting for HR, opens the requests list.
 class PendingLeaveTile extends StatefulWidget {
@@ -60,13 +62,19 @@ class _PendingLeaveTileState extends State<PendingLeaveTile> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Leave requests', style: AppText.bodyBold),
+                    Text(
+                      context.tr(LocaleKeys.leave_requests_title),
+                      style: AppText.bodyBold,
+                    ),
                     Text(
                       count == null
-                          ? 'Review employee requests'
+                          ? context.tr(LocaleKeys.leave_tile_hint)
                           : count == 0
-                          ? 'No requests waiting'
-                          : '$count waiting for your decision',
+                          ? context.tr(LocaleKeys.leave_tile_none)
+                          : context.tr(
+                              LocaleKeys.leave_tile_waiting,
+                              namedArgs: {'count': '$count'},
+                            ),
                       style: AppText.caption,
                     ),
                   ],

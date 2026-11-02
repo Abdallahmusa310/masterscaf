@@ -8,8 +8,11 @@ class SettingsRepository {
 
   final SupabaseClient _client;
 
-  static final _dateFormat = DateFormat('yyyy-MM-dd');
+  /// Sent to the server, so always the English locale (Arabic would print Arabic digits).
+  static final _dateFormat = DateFormat('yyyy-MM-dd', 'en');
 
+  /// Reads every column of the settings row, including the company location
+  /// (office_lat, office_lng, office_radius_m).
   Future<AppSettings> fetch() async {
     final row = await _client.from('settings').select().eq('id', 1).single();
     return AppSettings.fromJson(Map<String, dynamic>.from(row));

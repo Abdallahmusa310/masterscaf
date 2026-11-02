@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
@@ -18,22 +19,20 @@ class AuditLogScreen extends StatefulWidget {
 }
 
 class _AuditLogScreenState extends State<AuditLogScreen> {
-  static final _stamp = DateFormat('d MMM, hh:mm a');
-
   static const _entityFilters = <(String, String)>[
-    ('all', 'All'),
-    ('attendance', 'Attendance'),
-    ('profiles', 'Accounts'),
-    ('settings', 'Settings'),
-    ('holidays', 'Holidays'),
-    ('departments', 'Departments'),
+    ('all', 'all'),
+    ('attendance', 'attendance'),
+    ('profiles', 'accounts'),
+    ('settings', 'settings'),
+    ('holidays', 'holidays'),
+    ('departments', 'departments'),
   ];
 
   static const _periodFilters = <(String, String)>[
-    ('today', 'Today'),
-    ('week', '7 days'),
-    ('month', '30 days'),
-    ('all', 'All time'),
+    ('today', 'today'),
+    ('week', 'seven_days'),
+    ('month', 'thirty_days'),
+    ('all', 'all_time'),
   ];
 
   final _repo = AuditRepository();
@@ -46,6 +45,33 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
   bool _loading = true;
   String? _error;
 
+  String get _locale => context.locale.toString();
+
+  String _formatStamp(DateTime date) =>
+      DateFormat('d MMM, hh:mm a', _locale).format(date);
+
+  String _entityLabel(String key) {
+    return switch (key) {
+      'all' => LocaleKeys.audit_log_filter_all.tr(),
+      'attendance' => LocaleKeys.audit_log_filter_attendance.tr(),
+      'accounts' => LocaleKeys.audit_log_filter_accounts.tr(),
+      'settings' => LocaleKeys.audit_log_filter_settings.tr(),
+      'holidays' => LocaleKeys.audit_log_filter_holidays.tr(),
+      'departments' => LocaleKeys.audit_log_filter_departments.tr(),
+      _ => key,
+    };
+  }
+
+  String _periodLabel(String key) {
+    return switch (key) {
+      'today' => LocaleKeys.audit_log_period_today.tr(),
+      'seven_days' => LocaleKeys.audit_log_period_seven_days.tr(),
+      'thirty_days' => LocaleKeys.audit_log_period_thirty_days.tr(),
+      'all_time' => LocaleKeys.audit_log_period_all_time.tr(),
+      _ => key,
+    };
+  }
+
   @override
   void initState() {
     super.initState();
@@ -55,6 +81,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
   DateTime? get _since {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
+
     return switch (_period) {
       'today' => today,
       'week' => today.subtract(const Duration(days: 6)),
@@ -70,12 +97,15 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
         _error = null;
       });
     }
+
     try {
       final result = await _repo.fetch(
         entity: _entity == 'all' ? null : _entity,
         since: _since,
       );
+
       if (!mounted) return;
+
       setState(() {
         _entries = result.entries;
         _truncated = result.truncated;
@@ -83,6 +113,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
       });
     } catch (e) {
       debugPrint('AUDIT ERROR: ${e.runtimeType} -> $e');
+
       if (!mounted) return;
       setState(() => _error = mapError(e));
     } finally {
@@ -117,7 +148,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
-      builder: (_) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.all(20.w),
           child: Column(
@@ -127,17 +158,20 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
               Text(e.title, style: AppText.title),
               SizedBox(height: 4.h),
               Text(
-                '${e.actorName} · ${_stamp.format(e.createdAt)}',
+                '${e.actorName} · ${_formatStamp(e.createdAt)}',
                 style: AppText.caption,
               ),
               if (e.reason != null && e.reason!.isNotEmpty) ...[
                 SizedBox(height: 12.h),
-                Text('Reason', style: AppText.caption),
+                Text(LocaleKeys.audit_log_reason.tr(), style: AppText.caption),
                 Text(e.reason!, style: AppText.body),
               ],
               if (e.changes.isNotEmpty) ...[
                 SizedBox(height: 16.h),
-                Text('What changed', style: AppText.bodyBold),
+                Text(
+                  LocaleKeys.audit_log_what_changed.tr(),
+                  style: AppText.bodyBold,
+                ),
                 SizedBox(height: 8.h),
                 for (final c in e.changes) ...[
                   Text(c.label, style: AppText.caption),
@@ -163,15 +197,15 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
 
   List<Widget> _content() {
     return [
-      Text('Audit log', style: AppText.h1),
+      Text(LocaleKeys.audit_log_title.tr(), style: AppText.h1),
       SizedBox(height: 4.h),
-      Text('Who changed what, and when.', style: AppText.secondary),
+      Text(LocaleKeys.audit_log_description.tr(), style: AppText.secondary),
       SizedBox(height: 12.h),
       Wrap(
         spacing: 8.w,
         children: [
           for (final f in _periodFilters)
-            _chip(f.$2, _period == f.$1, () => _setPeriod(f.$1)),
+            _chip(_periodLabel(f.$2), _period == f.$1, () => _setPeriod(f.$1)),
         ],
       ),
       SizedBox(height: 4.h),
@@ -179,7 +213,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
         spacing: 8.w,
         children: [
           for (final f in _entityFilters)
-            _chip(f.$2, _entity == f.$1, () => _setEntity(f.$1)),
+            _chip(_entityLabel(f.$2), _entity == f.$1, () => _setEntity(f.$1)),
         ],
       ),
       SizedBox(height: 12.h),
@@ -208,30 +242,37 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
         ),
       ];
     }
+
     if (_error != null) {
       return [
         ErrorBanner(message: _error!),
         TextButton(
           onPressed: _load,
-          child: Text('Retry', style: AppText.link),
+          child: Text(LocaleKeys.common_retry.tr(), style: AppText.link),
         ),
       ];
     }
+
     if (_entries.isEmpty) {
       return [
         Padding(
           padding: EdgeInsets.symmetric(vertical: 32.h),
           child: Center(
-            child: Text('No changes in this period.', style: AppText.secondary),
+            child: Text(
+              LocaleKeys.audit_log_empty.tr(),
+              style: AppText.secondary,
+            ),
           ),
         ),
       ];
     }
+
     return [
       if (_truncated) ...[
         ErrorBanner(
-          message:
-              'Showing the latest ${AuditRepository.limit} entries. Narrow the period to see the rest.',
+          message: LocaleKeys.audit_log_truncated.tr(
+            namedArgs: {'limit': '${AuditRepository.limit}'},
+          ),
         ),
         SizedBox(height: 8.h),
       ],
@@ -241,6 +282,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
 
   Widget _item(AuditEntry e) {
     final radius = BorderRadius.circular(14.r);
+
     return Material(
       color: Appcolors.white,
       borderRadius: radius,
@@ -269,13 +311,13 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                     Text(e.title, style: AppText.bodyBold),
                     SizedBox(height: 2.h),
                     Text(
-                      '${e.actorName} · ${_stamp.format(e.createdAt)}',
+                      '${e.actorName} · ${_formatStamp(e.createdAt)}',
                       style: AppText.caption,
                     ),
                     if (e.reason != null && e.reason!.isNotEmpty) ...[
                       SizedBox(height: 2.h),
                       Text(
-                        'Reason: ${e.reason}',
+                        '${LocaleKeys.audit_log_reason.tr()}: ${e.reason}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppText.caption,

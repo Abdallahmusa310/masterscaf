@@ -1,9 +1,10 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
+import 'package:masterscaf/core/helper/digits.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/SharedTextFeild.dart';
@@ -11,6 +12,7 @@ import 'package:masterscaf/features/attendance/data/attendance_format.dart';
 import 'package:masterscaf/features/dashboard/data/daily_repository.dart';
 import 'package:masterscaf/features/dashboard/data/daily_row.dart';
 import 'package:masterscaf/features/dashboard/data/employee_codes_repository.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
 /// Summary cards + the day's list. Shared by HR (everyone) and managers (their team).
 /// Put it inside a scrolling parent (it does not scroll by itself).
@@ -42,14 +44,6 @@ class _DailyOverviewState extends State<DailyOverview> {
 
   String _query = '';
   String _filter = 'all'; // all | present | late | absent | on_leave
-
-  static const _filters = <(String, String)>[
-    ('all', 'All'),
-    ('present', 'Present'),
-    ('late', 'Late'),
-    ('absent', 'Absent'),
-    ('on_leave', 'On leave'),
-  ];
 
   @override
   void initState() {
@@ -125,6 +119,9 @@ class _DailyOverviewState extends State<DailyOverview> {
         .toList();
   }
 
+  /// Times from attendance_format keep the app language (am/pm) but use 0-9 digits.
+  String _t(DateTime d) => westernDigits(formatTime(d));
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -134,7 +131,7 @@ class _DailyOverviewState extends State<DailyOverview> {
           children: [
             Expanded(child: Text(widget.title, style: AppText.title)),
             IconButton(
-              tooltip: 'Refresh',
+              tooltip: context.tr(LocaleKeys.daily_refresh),
               onPressed: _loading ? null : _load,
               icon: const Icon(Icons.refresh),
             ),
@@ -153,7 +150,10 @@ class _DailyOverviewState extends State<DailyOverview> {
           ErrorBanner(message: _error!),
           TextButton(
             onPressed: _load,
-            child: Text('Retry', style: AppText.link),
+            child: Text(
+              context.tr(LocaleKeys.common_retry),
+              style: AppText.link,
+            ),
           ),
         ] else
           ..._content(),
@@ -165,12 +165,15 @@ class _DailyOverviewState extends State<DailyOverview> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
+        // chevron icons flip by themselves in right-to-left languages.
         IconButton(
           onPressed: () => _changeDay(-1),
           icon: const Icon(Icons.chevron_left),
         ),
         Text(
-          _isToday ? 'Today' : DateFormat('EEE, d MMM yyyy').format(_day),
+          _isToday
+              ? context.tr(LocaleKeys.daily_today)
+              : westernDigits(DateFormat('EEE, d MMM yyyy').format(_day)),
           style: AppText.bodyBold,
         ),
         IconButton(
@@ -190,29 +193,47 @@ class _DailyOverviewState extends State<DailyOverview> {
     final onLeave = _count((r) => r.dayStatus == 'on_leave');
     final visible = _visible;
 
+    final filters = <(String, String)>[
+      ('all', context.tr(LocaleKeys.daily_all)),
+      ('present', context.tr(LocaleKeys.daily_present)),
+      ('late', context.tr(LocaleKeys.daily_late)),
+      ('absent', context.tr(LocaleKeys.daily_absent)),
+      ('on_leave', context.tr(LocaleKeys.daily_on_leave)),
+    ];
+
     return [
       Row(
         children: [
-          _stat('Total', total, Appcolors.black),
+          _stat(context.tr(LocaleKeys.daily_total), total, Appcolors.black),
           SizedBox(width: 10.w),
-          _stat('Present', present, Appcolors.successFg),
+          _stat(
+            context.tr(LocaleKeys.daily_present),
+            present,
+            Appcolors.successFg,
+          ),
         ],
       ),
       SizedBox(height: 10.h),
       Row(
         children: [
-          _stat('Absent', absent, Appcolors.errorFg),
+          _stat(context.tr(LocaleKeys.daily_absent), absent, Appcolors.errorFg),
           SizedBox(width: 10.w),
-          _stat('Late', late, Appcolors.warningFg),
+          _stat(context.tr(LocaleKeys.daily_late), late, Appcolors.warningFg),
         ],
       ),
       if (onLeave > 0) ...[
         SizedBox(height: 8.h),
-        Text('$onLeave on leave', style: AppText.caption),
+        Text(
+          context.tr(
+            LocaleKeys.daily_on_leave_count,
+            namedArgs: {'count': '$onLeave'},
+          ),
+          style: AppText.caption,
+        ),
       ],
       SizedBox(height: 16.h),
       SharedTextFeild(
-        hintText: 'Search by name or ID',
+        hintText: context.tr(LocaleKeys.daily_search_hint),
         textcolor: Appcolors.black,
         prefix: const Icon(Icons.search, color: Appcolors.hint),
         onChanged: (v) => setState(() => _query = v),
@@ -221,7 +242,7 @@ class _DailyOverviewState extends State<DailyOverview> {
       Wrap(
         spacing: 8.w,
         children: [
-          for (final f in _filters)
+          for (final f in filters)
             ChoiceChip(
               label: Text(f.$2, style: AppText.badge),
               selected: _filter == f.$1,
@@ -239,7 +260,9 @@ class _DailyOverviewState extends State<DailyOverview> {
           padding: EdgeInsets.symmetric(vertical: 24.h),
           child: Center(
             child: Text(
-              _rows.isEmpty ? 'No employees found.' : 'No matching employees.',
+              _rows.isEmpty
+                  ? context.tr(LocaleKeys.daily_no_employees)
+                  : context.tr(LocaleKeys.daily_no_match),
               style: AppText.secondary,
             ),
           ),
@@ -275,10 +298,16 @@ class _DailyOverviewState extends State<DailyOverview> {
 
   Widget _item(DailyRow r) {
     final times = r.checkIn == null
-        ? 'No check-in'
+        ? context.tr(LocaleKeys.daily_no_check_in)
         : r.checkOut == null
-        ? 'In ${formatTime(r.checkIn!)}'
-        : 'In ${formatTime(r.checkIn!)} · Out ${formatTime(r.checkOut!)}';
+        ? context.tr(
+            LocaleKeys.daily_in_time,
+            namedArgs: {'time': _t(r.checkIn!)},
+          )
+        : context.tr(
+            LocaleKeys.daily_in_out,
+            namedArgs: {'checkin': _t(r.checkIn!), 'checkout': _t(r.checkOut!)},
+          );
     final radius = BorderRadius.circular(14.r);
     return Material(
       color: Appcolors.white,
@@ -307,7 +336,7 @@ class _DailyOverviewState extends State<DailyOverview> {
                     Text(times, style: AppText.caption),
                     if (r.missingCheckOut)
                       Text(
-                        'Missing check-out',
+                        context.tr(LocaleKeys.daily_missing_check_out),
                         style: AppText.caption.copyWith(
                           color: Appcolors.errorFg,
                         ),

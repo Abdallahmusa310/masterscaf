@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
@@ -44,6 +46,7 @@ class _CheckInCardState extends State<CheckInCard> {
       _loadingToday = true;
       _loadError = null;
     });
+
     try {
       final record = await _repo.fetchToday();
       if (!mounted) return;
@@ -59,9 +62,10 @@ class _CheckInCardState extends State<CheckInCard> {
 
   Future<void> _perform({required bool checkIn}) async {
     if (_busy) return;
+
     setState(() {
       _busy = true;
-      _busyText = 'Getting your location…';
+      _busyText = LocaleKeys.attendance_check_in_getting_location.tr();
       _actionError = null;
       _locationFailure = null;
     });
@@ -69,19 +73,30 @@ class _CheckInCardState extends State<CheckInCard> {
     try {
       final pos = await _location.getCurrent();
       if (!mounted) return;
-      setState(() => _busyText = 'Saving…');
+
+      setState(() {
+        _busyText = LocaleKeys.attendance_check_in_saving.tr();
+      });
 
       final record = checkIn
           ? await _repo.checkIn(pos.lat, pos.lng)
           : await _repo.checkOut(pos.lat, pos.lng);
+
       if (!mounted) return;
       setState(() => _today = record);
 
       final time = formatTime(checkIn ? record.checkIn : record.checkOut!);
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            checkIn ? 'Checked in at $time' : 'Checked out at $time',
+            checkIn
+                ? LocaleKeys.attendance_check_in_checked_in_at.tr(
+                    namedArgs: {'time': time},
+                  )
+                : LocaleKeys.attendance_check_in_checked_out_at.tr(
+                    namedArgs: {'time': time},
+                  ),
           ),
         ),
       );
@@ -106,24 +121,31 @@ class _CheckInCardState extends State<CheckInCard> {
 
   StatusInfo _cardStatus(AttendanceRecord? r) {
     if (r == null) {
-      return const StatusInfo(
-        'No record yet',
+      return StatusInfo(
+        LocaleKeys.attendance_check_in_no_record.tr(),
         Appcolors.neutralBg,
         Appcolors.textSecondary,
       );
     }
+
     if (r.isCompleted) {
-      return const StatusInfo(
-        'Completed',
+      return StatusInfo(
+        LocaleKeys.attendance_check_in_completed.tr(),
         Appcolors.successBg,
         Appcolors.successFg,
       );
     }
+
     if (r.status == 'late') {
-      return const StatusInfo('Late', Appcolors.warningBg, Appcolors.warningFg);
+      return StatusInfo(
+        LocaleKeys.attendance_check_in_late.tr(),
+        Appcolors.warningBg,
+        Appcolors.warningFg,
+      );
     }
-    return const StatusInfo(
-      'Checked in',
+
+    return StatusInfo(
+      LocaleKeys.attendance_check_in_checked_in.tr(),
       Appcolors.successBg,
       Appcolors.successFg,
     );
@@ -158,38 +180,49 @@ class _CheckInCardState extends State<CheckInCard> {
         ),
       );
     }
+
     if (_loadError != null) {
       return Column(
         children: [
           ErrorBanner(message: _loadError!),
           TextButton(
             onPressed: _loadToday,
-            child: Text('Retry', style: AppText.link),
+            child: Text(LocaleKeys.common_retry.tr(), style: AppText.link),
           ),
         ],
       );
     }
 
     final today = _today;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text("Today's Attendance", style: AppText.secondary),
+            Text(
+              LocaleKeys.attendance_check_in_today_title.tr(),
+              style: AppText.secondary,
+            ),
             StatusBadge(info: _cardStatus(today)),
           ],
         ),
         SizedBox(height: 12.h),
         if (today == null)
-          Text('Not Checked In', style: AppText.h1)
+          Text(
+            LocaleKeys.attendance_check_in_not_checked_in.tr(),
+            style: AppText.h1,
+          )
         else
           Row(
             children: [
-              _time('Check-in', formatTime(today.checkIn)),
               _time(
-                'Check-out',
+                LocaleKeys.attendance_check_in_check_in.tr(),
+                formatTime(today.checkIn),
+              ),
+              _time(
+                LocaleKeys.attendance_check_in_check_out.tr(),
                 today.checkOut == null ? '—' : formatTime(today.checkOut!),
               ),
             ],
@@ -197,7 +230,7 @@ class _CheckInCardState extends State<CheckInCard> {
         SizedBox(height: 16.h),
         if (today == null)
           Sharedboutton(
-            text: 'CHECK IN',
+            text: LocaleKeys.attendance_check_in_button.tr(),
             color: Appcolors.orange,
             width: double.infinity,
             height: 64.h,
@@ -206,7 +239,7 @@ class _CheckInCardState extends State<CheckInCard> {
           )
         else if (!today.isCompleted)
           Sharedboutton(
-            text: 'CHECK OUT',
+            text: LocaleKeys.attendance_check_in_checkout_button.tr(),
             color: Appcolors.black,
             width: double.infinity,
             height: 64.h,
@@ -216,7 +249,9 @@ class _CheckInCardState extends State<CheckInCard> {
         else
           Center(
             child: Text(
-              'Total ${formatDuration(today.worked!)}',
+              LocaleKeys.attendance_check_in_total.tr(
+                namedArgs: {'duration': formatDuration(today.worked!)},
+              ),
               style: AppText.title,
             ),
           ),
@@ -249,22 +284,23 @@ class _CheckInCardState extends State<CheckInCard> {
   Widget _locationProblem(LocationFailure failure, bool isCheckIn) {
     final (message, needsSettings) = switch (failure) {
       LocationFailure.serviceDisabled => (
-        'Location is turned off. Turn on GPS and try again.',
+        LocaleKeys.attendance_check_in_gps_disabled.tr(),
         true,
       ),
       LocationFailure.permissionDenied => (
-        'Location permission is required to record attendance.',
+        LocaleKeys.attendance_check_in_permission_required.tr(),
         false,
       ),
       LocationFailure.permissionDeniedForever => (
-        'Location permission is blocked. Enable it from the app settings.',
+        LocaleKeys.attendance_check_in_permission_blocked.tr(),
         true,
       ),
       LocationFailure.unavailable => (
-        'Could not get your location. Try again near a window or outdoors.',
+        LocaleKeys.attendance_check_in_location_unavailable.tr(),
         false,
       ),
     };
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -275,11 +311,17 @@ class _CheckInCardState extends State<CheckInCard> {
             if (needsSettings)
               TextButton(
                 onPressed: () => _location.openSettingsFor(failure),
-                child: Text('Open settings', style: AppText.link),
+                child: Text(
+                  LocaleKeys.attendance_check_in_open_settings.tr(),
+                  style: AppText.link,
+                ),
               ),
             TextButton(
               onPressed: () => _perform(checkIn: isCheckIn),
-              child: Text('Try again', style: AppText.link),
+              child: Text(
+                LocaleKeys.attendance_check_in_try_again.tr(),
+                style: AppText.link,
+              ),
             ),
           ],
         ),

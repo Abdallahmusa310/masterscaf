@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
@@ -7,6 +8,7 @@ import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/Sharedboutton.dart';
 import 'package:masterscaf/core/widgets/shared_appbar.dart';
 import 'package:masterscaf/features/hr/data/accounts_repository.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
 class NewAccountsScreen extends StatefulWidget {
   const NewAccountsScreen({super.key});
@@ -52,20 +54,29 @@ class _NewAccountsScreenState extends State<NewAccountsScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text('Reject this account?', style: AppText.title),
+          title: Text(
+            ctx.tr(LocaleKeys.accounts_reject_title),
+            style: AppText.title,
+          ),
           content: Text(
-            '${a.name} will not be able to use the app.',
+            ctx.tr(
+              LocaleKeys.accounts_reject_message,
+              namedArgs: {'name': a.name},
+            ),
             style: AppText.body,
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text('Cancel', style: AppText.link),
+              child: Text(
+                ctx.tr(LocaleKeys.common_cancel),
+                style: AppText.link,
+              ),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(
-                'Reject',
+                ctx.tr(LocaleKeys.accounts_reject),
                 style: AppText.link.copyWith(color: Appcolors.error),
               ),
             ),
@@ -130,7 +141,10 @@ class _NewAccountsScreenState extends State<NewAccountsScreen> {
                 ErrorBanner(message: _error!),
                 TextButton(
                   onPressed: _load,
-                  child: Text('Retry', style: AppText.link),
+                  child: Text(
+                    context.tr(LocaleKeys.common_retry),
+                    style: AppText.link,
+                  ),
                 ),
               ],
             ),
@@ -144,7 +158,7 @@ class _NewAccountsScreenState extends State<NewAccountsScreen> {
           hasScrollBody: false,
           child: Center(
             child: Text(
-              'No accounts waiting for approval.',
+              context.tr(LocaleKeys.accounts_empty),
               style: AppText.secondary,
             ),
           ),
@@ -156,7 +170,7 @@ class _NewAccountsScreenState extends State<NewAccountsScreen> {
         padding: EdgeInsets.all(16.w),
         sliver: SliverList.separated(
           itemCount: _accounts.length,
-          separatorBuilder: (_, __) => SizedBox(height: 12.h),
+          separatorBuilder: (_, _) => SizedBox(height: 12.h),
           itemBuilder: (_, i) => _card(_accounts[i]),
         ),
       ),
@@ -178,7 +192,10 @@ class _NewAccountsScreenState extends State<NewAccountsScreen> {
           SizedBox(height: 2.h),
           Text(a.email, style: AppText.secondary),
           Text(
-            'Department: ${a.departmentName ?? '-'}',
+            context.tr(
+              LocaleKeys.accounts_department,
+              namedArgs: {'name': a.departmentName ?? '-'},
+            ),
             style: AppText.secondary,
           ),
           SizedBox(height: 12.h),
@@ -186,7 +203,7 @@ class _NewAccountsScreenState extends State<NewAccountsScreen> {
             children: [
               Expanded(
                 child: Sharedboutton(
-                  text: 'Activate',
+                  text: context.tr(LocaleKeys.accounts_activate),
                   color: Appcolors.orange,
                   width: double.infinity,
                   height: 44.h,
@@ -198,7 +215,7 @@ class _NewAccountsScreenState extends State<NewAccountsScreen> {
               SizedBox(width: 12.w),
               Expanded(
                 child: Sharedboutton(
-                  text: 'Reject',
+                  text: context.tr(LocaleKeys.accounts_reject),
                   color: Appcolors.white,
                   bordercolor: Appcolors.border,
                   colortext: Appcolors.error,

@@ -1,21 +1,22 @@
-// lib/core/widgets/password_text_field.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/core/widgets/SharedTextFeild.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
 class PasswordTextField extends StatefulWidget {
   const PasswordTextField({
     super.key,
     this.controller,
-    this.hintText = 'Password',
+    this.hintText,
     this.textInputAction = TextInputAction.done,
     this.onFieldSubmitted,
     this.validator,
   });
 
   final TextEditingController? controller;
-  final String hintText;
+  final String? hintText;
   final TextInputAction textInputAction;
   final void Function(String)? onFieldSubmitted;
   final String? Function(String?)? validator;
@@ -31,7 +32,7 @@ class _PasswordTextFieldState extends State<PasswordTextField> {
   Widget build(BuildContext context) {
     return SharedTextFeild(
       controller: widget.controller,
-      hintText: widget.hintText,
+      hintText: widget.hintText ?? context.tr(LocaleKeys.auth_password),
       textcolor: Appcolors.black,
       obscureText: _obscure,
       textInputAction: widget.textInputAction,

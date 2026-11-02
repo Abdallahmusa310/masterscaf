@@ -1,5 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/features/attendance/data/attendance_format.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
 /// One employee's status for one day (from the get_daily_attendance function).
 class DailyRow {
@@ -40,21 +42,31 @@ class DailyRow {
   }
 }
 
+/// The label is read when a screen builds; the screens that show it also use
+/// context.tr(...), so they rebuild when the language changes.
 StatusInfo dayStatusInfo(DailyRow r) => switch (r.dayStatus) {
-  'present' => const StatusInfo(
-    'Present',
+  'present' => StatusInfo(
+    LocaleKeys.status_present.tr(),
     Appcolors.successBg,
     Appcolors.successFg,
   ),
-  'late' => const StatusInfo('Late', Appcolors.warningBg, Appcolors.warningFg),
-  'absent' => const StatusInfo('Absent', Appcolors.errorBg, Appcolors.errorFg),
-  'on_leave' => const StatusInfo(
-    'On leave',
+  'late' => StatusInfo(
+    LocaleKeys.status_late.tr(),
+    Appcolors.warningBg,
+    Appcolors.warningFg,
+  ),
+  'absent' => StatusInfo(
+    LocaleKeys.status_absent.tr(),
+    Appcolors.errorBg,
+    Appcolors.errorFg,
+  ),
+  'on_leave' => StatusInfo(
+    LocaleKeys.status_on_leave.tr(),
     Appcolors.infoBg,
     Appcolors.infoFg,
   ),
-  'off_day' => const StatusInfo(
-    'Off day',
+  'off_day' => StatusInfo(
+    LocaleKeys.status_off_day.tr(),
     Appcolors.neutralBg,
     Appcolors.textSecondary,
   ),

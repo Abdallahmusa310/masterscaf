@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
@@ -118,7 +119,7 @@ class _StaffListScreenState extends State<StaffListScreen> {
                 ErrorBanner(message: _error!),
                 TextButton(
                   onPressed: _load,
-                  child: Text('Retry', style: AppText.link),
+                  child: Text('common.retry'.tr(), style: AppText.link),
                 ),
               ],
             ),
@@ -134,7 +135,7 @@ class _StaffListScreenState extends State<StaffListScreen> {
         sliver: SliverList(
           delegate: SliverChildListDelegate([
             SharedTextFeild(
-              hintText: 'Search name or ID',
+              hintText: 'staff_list.search_hint'.tr(),
               textcolor: Appcolors.black,
               prefix: const Icon(Icons.search, color: Appcolors.hint),
               onChanged: (v) => setState(() => _query = v),
@@ -143,15 +144,20 @@ class _StaffListScreenState extends State<StaffListScreen> {
             Wrap(
               spacing: 8.w,
               children: [
-                _chip('All', null),
+                _chip('staff_list.all'.tr(), null),
                 for (final d in _departments) _chip(d, d),
                 if (_staff.any((m) => m.isDisabled))
-                  _chip('Disabled', _disabledFilter),
+                  _chip('staff_details.disabled'.tr(), _disabledFilter),
               ],
             ),
             SizedBox(height: 8.h),
             Text(
-              '${visible.length} of ${_staff.length}',
+              'staff_list.count'.tr(
+                namedArgs: {
+                  'visible': visible.length.toString(),
+                  'total': _staff.length.toString(),
+                },
+              ),
               style: AppText.caption,
             ),
             SizedBox(height: 8.h),
@@ -160,7 +166,7 @@ class _StaffListScreenState extends State<StaffListScreen> {
                 padding: EdgeInsets.symmetric(vertical: 32.h),
                 child: Center(
                   child: Text(
-                    'No matching employees.',
+                    'staff_list.empty'.tr(),
                     style: AppText.secondary,
                   ),
                 ),
@@ -215,23 +221,35 @@ class _StaffListScreenState extends State<StaffListScreen> {
                   children: [
                     Text(m.name, style: AppText.bodyBold),
                     Text(
-                      '${m.employeeCode ?? 'No ID'} · ${m.departmentName ?? 'No department'}',
+                      'staff_list.item_subtitle'.tr(
+                        namedArgs: {
+                          'employee_id':
+                              m.employeeCode ?? 'staff_list.no_id'.tr(),
+                          'department':
+                              m.departmentName ??
+                              'staff_list.no_department'.tr(),
+                        },
+                      ),
                       style: AppText.caption,
                     ),
                   ],
                 ),
               ),
               if (m.isDisabled)
-                const StatusBadge(
+                StatusBadge(
                   info: StatusInfo(
-                    'Disabled',
+                    'staff_details.disabled'.tr(),
                     Appcolors.errorBg,
                     Appcolors.errorFg,
                   ),
                 )
               else if (m.isHr)
-                const StatusBadge(
-                  info: StatusInfo('HR', Appcolors.infoBg, Appcolors.infoFg),
+                StatusBadge(
+                  info: StatusInfo(
+                    'profile.role_hr'.tr(),
+                    Appcolors.infoBg,
+                    Appcolors.infoFg,
+                  ),
                 ),
             ],
           ),

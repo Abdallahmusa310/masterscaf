@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
@@ -33,14 +35,16 @@ class _PendingScreenState extends State<PendingScreen> {
       _loading = true;
       _error = null;
     });
+
     try {
-      // If HR activated the account meanwhile, the router moves on by itself.
       await AuthSession.instance.refresh();
       final status = await _repo.fetchAccountStatus();
+
       if (!mounted) return;
       setState(() => _status = status);
     } catch (e) {
       debugPrint('PENDING ERROR: ${e.runtimeType} -> $e');
+
       if (!mounted) return;
       setState(() => _error = mapError(e));
     } finally {
@@ -48,25 +52,26 @@ class _PendingScreenState extends State<PendingScreen> {
     }
   }
 
-  (String, String) get _texts => switch (_status) {
+  (String, String) _texts(BuildContext context) => switch (_status) {
     'pending' => (
-      'Waiting for HR approval',
-      'You can use the app as soon as HR activates your account.',
+      context.tr(LocaleKeys.pending_waiting_title),
+      context.tr(LocaleKeys.pending_waiting_message),
     ),
     'rejected' => (
-      'Account request rejected',
-      'Please contact HR for more information.',
+      context.tr(LocaleKeys.pending_rejected_title),
+      context.tr(LocaleKeys.pending_contact_hr),
     ),
     'disabled' => (
-      'Account disabled',
-      'Please contact HR for more information.',
+      context.tr(LocaleKeys.pending_disabled_title),
+      context.tr(LocaleKeys.pending_contact_hr),
     ),
-    _ => ('Checking your account…', ''),
+    _ => (context.tr(LocaleKeys.pending_checking_title), ''),
   };
 
   @override
   Widget build(BuildContext context) {
-    final (title, body) = _texts;
+    final (title, body) = _texts(context);
+
     return Scaffold(
       backgroundColor: Appcolors.backgroundcolor,
       body: SafeArea(
@@ -91,7 +96,7 @@ class _PendingScreenState extends State<PendingScreen> {
                 SizedBox(height: 12.h),
               ],
               Sharedboutton(
-                text: 'Check again',
+                text: context.tr(LocaleKeys.pending_check_again),
                 color: Appcolors.orange,
                 width: double.infinity,
                 height: 52.h,
@@ -102,7 +107,10 @@ class _PendingScreenState extends State<PendingScreen> {
               SizedBox(height: 8.h),
               TextButton(
                 onPressed: _repo.signOut,
-                child: Text('Log out', style: AppText.link),
+                child: Text(
+                  context.tr(LocaleKeys.profile_log_out),
+                  style: AppText.link,
+                ),
               ),
             ],
           ),

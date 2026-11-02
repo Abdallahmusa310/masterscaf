@@ -1,7 +1,7 @@
-// lib/features/reports/widgets/reports_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
@@ -24,12 +24,10 @@ class ReportsScreen extends StatefulWidget {
 class _ReportsScreenState extends State<ReportsScreen> {
   final _repo = ReportRepository();
   late final Future<List<Department>> _departments = fetchDepartments();
-  final _shown = DateFormat('d MMM yyyy');
-  final _fileDate = DateFormat('yyyy-MM-dd');
 
   late DateTime _from;
   late DateTime _to;
-  String? _department; // department name; null = all
+  String? _department;
   bool _loading = false;
   String? _error;
 
@@ -37,6 +35,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final n = DateTime.now();
     return DateTime(n.year, n.month, n.day);
   }
+
+  String get _locale => context.locale.toString();
+
+  String _formatShownDate(DateTime date) =>
+      DateFormat('d MMM yyyy', _locale).format(date);
+
+  String _formatFileDate(DateTime date) =>
+      DateFormat('yyyy-MM-dd').format(date);
 
   @override
   void initState() {
@@ -59,10 +65,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
       initialDate: isFrom ? _from : _to,
       firstDate: DateTime(2024),
       lastDate: _today,
+      helpText: isFrom
+          ? LocaleKeys.reports_select_start_date.tr()
+          : LocaleKeys.reports_select_end_date.tr(),
+      cancelText: LocaleKeys.common_cancel.tr(),
+      confirmText: LocaleKeys.common_confirm.tr(),
     );
+
     if (picked == null) return;
+
     setState(() {
       _error = null;
+
       if (isFrom) {
         _from = picked;
         if (_to.isBefore(_from)) _to = _from;
@@ -75,42 +89,63 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Future<void> _export() async {
     if (_loading) return;
+
     if (_to.difference(_from).inDays > 365) {
-      setState(() => _error = 'Choose a period of one year or less.');
+      setState(() {
+        _error = LocaleKeys.reports_period_limit.tr();
+      });
       return;
     }
+
     setState(() {
       _loading = true;
       _error = null;
     });
+
     try {
       var rows = await _repo.fetch(_from, _to);
+
       if (!mounted) return;
+
       final dep = _department;
+
       if (dep != null) {
         rows = rows.where((r) => r.departmentName == dep).toList();
       }
+
       if (rows.isEmpty) {
-        setState(() => _error = 'No employees found for this selection.');
+        setState(() {
+          _error = LocaleKeys.reports_no_employees.tr();
+        });
         return;
       }
+
       final bytes = buildAttendanceReport(
         rows: rows,
         from: _from,
         to: _to,
         department: dep,
       );
+
       await shareReportFile(
         bytes,
-        'attendance_report_${_fileDate.format(_from)}_to_${_fileDate.format(_to)}.xlsx',
+        'attendance_report_${_formatFileDate(_from)}_to_${_formatFileDate(_to)}.xlsx',
       );
+
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Report ready: ${rows.length} employees')),
+        SnackBar(
+          content: Text(
+            LocaleKeys.reports_ready.tr(namedArgs: {'count': '${rows.length}'}),
+          ),
+        ),
       );
     } catch (e) {
       debugPrint('REPORT ERROR: ${e.runtimeType} -> $e');
+
       if (!mounted) return;
+
       setState(() => _error = mapError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -120,6 +155,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final now = _today;
+
     return Scaffold(
       backgroundColor: Appcolors.backgroundcolor,
       body: SafeArea(
@@ -131,10 +167,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
               padding: EdgeInsets.all(20.w),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  Text('Attendance report', style: AppText.h2),
+                  Text(LocaleKeys.reports_title.tr(), style: AppText.h2),
                   SizedBox(height: 4.h),
                   Text(
-                    'One row per active employee, exported as an Excel file.',
+                    LocaleKeys.reports_description.tr(),
                     style: AppText.secondary,
                   ),
                   SizedBox(height: 16.h),
@@ -142,18 +178,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     spacing: 8.w,
                     children: [
                       _preset(
-                        'This month',
+                        LocaleKeys.reports_this_month.tr(),
                         () => _setRange(DateTime(now.year, now.month, 1), now),
                       ),
                       _preset(
-                        'Last month',
+                        LocaleKeys.reports_last_month.tr(),
                         () => _setRange(
                           DateTime(now.year, now.month - 1, 1),
                           DateTime(now.year, now.month, 0),
                         ),
                       ),
                       _preset(
-                        'Last 30 days',
+                        LocaleKeys.reports_last_30_days.tr(),
                         () => _setRange(
                           now.subtract(const Duration(days: 29)),
                           now,
@@ -166,16 +202,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     children: [
                       Expanded(
                         child: _DateTile(
-                          label: 'From',
-                          value: _shown.format(_from),
+                          label: LocaleKeys.reports_from.tr(),
+                          value: _formatShownDate(_from),
                           onTap: () => _pick(isFrom: true),
                         ),
                       ),
                       SizedBox(width: 12.w),
                       Expanded(
                         child: _DateTile(
-                          label: 'To',
-                          value: _shown.format(_to),
+                          label: LocaleKeys.reports_to.tr(),
+                          value: _formatShownDate(_to),
                           onTap: () => _pick(isFrom: false),
                         ),
                       ),
@@ -190,20 +226,25 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           color: Appcolors.orange,
                         );
                       }
+
                       if (snapshot.hasError) {
                         return Text(
                           mapError(snapshot.error!),
                           style: AppText.body.copyWith(color: Appcolors.error),
                         );
                       }
+
                       final list = snapshot.data!;
+
                       return SharedDropdownField<String>(
-                        hintText: 'Department',
+                        hintText: LocaleKeys.reports_department.tr(),
                         initialValue: '',
                         items: [
-                          const DropdownMenuItem(
+                          DropdownMenuItem(
                             value: '',
-                            child: Text('All departments'),
+                            child: Text(
+                              LocaleKeys.reports_all_departments.tr(),
+                            ),
                           ),
                           for (final d in list)
                             DropdownMenuItem(
@@ -211,14 +252,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               child: Text(d.name),
                             ),
                         ],
-                        onChanged: (v) =>
-                            _department = (v == null || v.isEmpty) ? null : v,
+                        onChanged: (v) {
+                          setState(() {
+                            _department = (v == null || v.isEmpty) ? null : v;
+                          });
+                        },
                       );
                     },
                   ),
                   SizedBox(height: 20.h),
                   Sharedboutton(
-                    text: 'Export to Excel',
+                    text: LocaleKeys.reports_export_excel.tr(),
                     color: Appcolors.orange,
                     width: double.infinity,
                     height: 52.h,
@@ -232,8 +276,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   ],
                   SizedBox(height: 20.h),
                   Text(
-                    'Working days exclude weekends and holidays, from the day the account was created. '
-                    'Absent = working days with no check-in and no approved leave.',
+                    LocaleKeys.reports_working_days_note.tr(),
                     style: AppText.caption,
                   ),
                 ]),
@@ -267,6 +310,7 @@ class _DateTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(14.r);
+
     return Material(
       color: Appcolors.white,
       shape: RoundedRectangleBorder(

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
@@ -8,6 +9,7 @@ import 'package:masterscaf/features/attendance/data/attendance_format.dart';
 import 'package:masterscaf/features/leave/data/leave_models.dart';
 import 'package:masterscaf/features/leave/data/leave_repository.dart';
 import 'package:masterscaf/features/leave/widgets/leave_balance_card.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
 /// One employee's leave for HR and managers: balance + all their requests.
 /// Put it inside a scrolling parent (it does not scroll by itself).
@@ -88,7 +90,10 @@ class _EmployeeLeaveSectionState extends State<EmployeeLeaveSection> {
           ErrorBanner(message: _error!),
           TextButton(
             onPressed: _load,
-            child: Text('Retry', style: AppText.link),
+            child: Text(
+              context.tr(LocaleKeys.common_retry),
+              style: AppText.link,
+            ),
           ),
         ],
       );
@@ -97,13 +102,16 @@ class _EmployeeLeaveSectionState extends State<EmployeeLeaveSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LeaveBalanceCard(balance: _balance!, title: 'Remaining this year'),
+        LeaveBalanceCard(balance: _balance!),
         SizedBox(height: 12.h),
         if (_requests.isEmpty)
           Padding(
             padding: EdgeInsets.symmetric(vertical: 16.h),
             child: Center(
-              child: Text('No leave requests.', style: AppText.secondary),
+              child: Text(
+                context.tr(LocaleKeys.leave_no_requests),
+                style: AppText.secondary,
+              ),
             ),
           )
         else
@@ -139,7 +147,7 @@ class _EmployeeLeaveSectionState extends State<EmployeeLeaveSection> {
               ),
               SizedBox(height: 4.h),
               Text(
-                '${r.days} ${r.days == 1 ? 'day' : 'days'}',
+                LocaleKeys.leave_days.plural(r.days),
                 style: AppText.secondary,
               ),
               SizedBox(height: 2.h),

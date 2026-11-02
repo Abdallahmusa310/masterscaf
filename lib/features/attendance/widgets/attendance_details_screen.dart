@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
+import 'package:masterscaf/core/helper/digits.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/Sharedboutton.dart';
@@ -12,6 +14,7 @@ import 'package:masterscaf/features/attendance/data/attendance_format.dart';
 import 'package:masterscaf/features/attendance/data/attendance_record.dart';
 import 'package:masterscaf/features/attendance/data/attendance_repository.dart';
 import 'package:masterscaf/features/attendance/data/map_launcher.dart';
+import 'package:masterscaf/features/attendance/widgets/attendance_location_info.dart';
 
 /// One attendance record. [canEdit] (HR only) shows the "Edit attendance" action.
 class AttendanceDetailsScreen extends StatefulWidget {
@@ -68,9 +71,9 @@ class _AttendanceDetailsScreenState extends State<AttendanceDetailsScreen> {
       debugPrint('MAP ERROR: ${e.runtimeType} -> $e');
     }
     if (!opened && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Could not open the map.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LocaleKeys.attendance_details_map_error.tr())),
+      );
     }
   }
 
@@ -87,9 +90,9 @@ class _AttendanceDetailsScreenState extends State<AttendanceDetailsScreen> {
     if (saved == true) {
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Attendance updated')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(LocaleKeys.attendance_details_updated.tr())),
+        );
       }
     }
   }
@@ -100,7 +103,6 @@ class _AttendanceDetailsScreenState extends State<AttendanceDetailsScreen> {
       backgroundColor: Appcolors.backgroundcolor,
       body: CustomScrollView(
         slivers: [
-          // Pushed screen: needs the back button.
           const SharedSliverAppBar(showBack: true),
           SliverToBoxAdapter(child: _body()),
         ],
@@ -108,7 +110,6 @@ class _AttendanceDetailsScreenState extends State<AttendanceDetailsScreen> {
     );
   }
 
-  /// Returns a Column (not a ListView): the CustomScrollView does the scrolling.
   Widget _body() {
     if (_loading && _record == null) {
       return Padding(
@@ -118,6 +119,7 @@ class _AttendanceDetailsScreenState extends State<AttendanceDetailsScreen> {
         ),
       );
     }
+
     if (_error != null && _record == null) {
       return Padding(
         padding: EdgeInsets.all(16.w),
@@ -127,13 +129,15 @@ class _AttendanceDetailsScreenState extends State<AttendanceDetailsScreen> {
             ErrorBanner(message: _error!),
             TextButton(
               onPressed: _load,
-              child: Text('Retry', style: AppText.link),
+              child: Text(LocaleKeys.common_retry.tr(), style: AppText.link),
             ),
           ],
         ),
       );
     }
+
     final r = _record!;
+
     return Padding(
       padding: EdgeInsets.all(16.w),
       child: Column(
@@ -141,11 +145,19 @@ class _AttendanceDetailsScreenState extends State<AttendanceDetailsScreen> {
         children: [
           if (r.employeeName != null) ...[
             Text(r.employeeName!, style: AppText.title),
-            Text(r.employeeCode ?? 'No ID', style: AppText.caption),
+            Text(
+              r.employeeCode ?? LocaleKeys.attendance_details_no_id.tr(),
+              style: AppText.caption,
+            ),
             SizedBox(height: 8.h),
           ],
           Text(
-            DateFormat('EEEE, d MMM yyyy').format(DateTime.parse(r.workDate)),
+            westernDigits(
+              DateFormat(
+                'EEEE, d MMM yyyy',
+                context.locale.toString(),
+              ).format(DateTime.parse(r.workDate)),
+            ),
             style: AppText.h2,
           ),
           SizedBox(height: 8.h),
@@ -155,30 +167,59 @@ class _AttendanceDetailsScreenState extends State<AttendanceDetailsScreen> {
           ),
           SizedBox(height: 16.h),
           _card([
-            _row('Check-in', formatTime(r.checkIn)),
             _row(
-              'Check-out',
+              LocaleKeys.attendance_details_check_in.tr(),
+              formatTime(r.checkIn),
+            ),
+            _row(
+              LocaleKeys.attendance_details_check_out.tr(),
               r.checkOut == null ? '—' : formatTime(r.checkOut!),
             ),
             _row(
-              'Total hours',
+              LocaleKeys.attendance_details_total_hours.tr(),
               r.worked == null ? '—' : formatDuration(r.worked!),
             ),
           ]),
           SizedBox(height: 12.h),
+          // How far the check-in / check-out was from the place the employee is compared with
+          // (company location or the work location assigned by HR). The coordinates stay behind
+          // the "View on map" link.
           _card([
-            _locationRow('Check-in location', r.checkInLat, r.checkInLng),
-            _locationRow('Check-out location', r.checkOutLat, r.checkOutLng),
+            AttendanceLocationInfo(
+              title: LocaleKeys.attendance_details_check_in_location.tr(),
+              distanceM: r.checkInDistanceM,
+              inRange: r.checkInInRange,
+              place: r.checkInPlace,
+              onViewMap: r.checkInLat != null && r.checkInLng != null
+                  ? () => _openMap(r.checkInLat!, r.checkInLng!)
+                  : null,
+            ),
+            if (r.checkOut != null) ...[
+              SizedBox(height: 12.h),
+              AttendanceLocationInfo(
+                title: LocaleKeys.attendance_details_check_out_location.tr(),
+                distanceM: r.checkOutDistanceM,
+                inRange: r.checkOutInRange,
+                place: r.checkOutPlace,
+                onViewMap: r.checkOutLat != null && r.checkOutLng != null
+                    ? () => _openMap(r.checkOutLat!, r.checkOutLng!)
+                    : null,
+              ),
+            ],
           ]),
           SizedBox(height: 12.h),
           _card([
-            _row('Source', r.source),
-            if (r.wasEdited) _row('Edited', 'By HR'),
+            _row(LocaleKeys.attendance_details_source.tr(), r.source),
+            if (r.wasEdited)
+              _row(
+                LocaleKeys.attendance_details_edited.tr(),
+                LocaleKeys.attendance_details_by_hr.tr(),
+              ),
           ]),
           if (widget.canEdit) ...[
             SizedBox(height: 16.h),
             Sharedboutton(
-              text: 'Edit attendance',
+              text: LocaleKeys.attendance_edit_title.tr(),
               color: Appcolors.white,
               bordercolor: Appcolors.border,
               colortext: Appcolors.black,
@@ -201,7 +242,10 @@ class _AttendanceDetailsScreenState extends State<AttendanceDetailsScreen> {
       color: Appcolors.white,
       borderRadius: BorderRadius.circular(14.r),
     ),
-    child: Column(children: rows),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
+    ),
   );
 
   Widget _row(String label, String value) => Padding(
@@ -217,43 +261,6 @@ class _AttendanceDetailsScreenState extends State<AttendanceDetailsScreen> {
       ],
     ),
   );
-
-  /// Coordinates + a "View on map" button (only when the location was recorded).
-  Widget _locationRow(String label, double? lat, double? lng) {
-    final hasLocation = lat != null && lng != null;
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 6.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: AppText.secondary),
-          SizedBox(height: 2.h),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  hasLocation
-                      ? '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}'
-                      : '—',
-                  style: AppText.bodyBold,
-                ),
-              ),
-              if (hasLocation)
-                TextButton.icon(
-                  onPressed: () => _openMap(lat, lng),
-                  icon: Icon(
-                    Icons.map_outlined,
-                    size: 18.sp,
-                    color: Appcolors.orange,
-                  ),
-                  label: Text('View on map', style: AppText.link),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _EditAttendanceSheet extends StatefulWidget {
@@ -268,10 +275,13 @@ class _EditAttendanceSheet extends StatefulWidget {
 
 class _EditAttendanceSheetState extends State<_EditAttendanceSheet> {
   late TimeOfDay _in = TimeOfDay.fromDateTime(widget.record.checkIn);
+
   late TimeOfDay? _out = widget.record.checkOut == null
       ? null
       : TimeOfDay.fromDateTime(widget.record.checkOut!);
+
   late bool _noCheckOut = widget.record.checkOut == null;
+
   final _reason = TextEditingController();
 
   bool _loading = false;
@@ -292,7 +302,9 @@ class _EditAttendanceSheetState extends State<_EditAttendanceSheet> {
   Future<void> _pick({required bool checkIn}) async {
     final initial = checkIn ? _in : (_out ?? _in);
     final t = await showTimePicker(context: context, initialTime: initial);
+
     if (t == null) return;
+
     setState(() {
       if (checkIn) {
         _in = t;
@@ -304,17 +316,25 @@ class _EditAttendanceSheetState extends State<_EditAttendanceSheet> {
 
   Future<void> _save() async {
     if (_loading) return;
+
     FocusScope.of(context).unfocus();
 
     final reason = _reason.text.trim();
+
     if (reason.isEmpty) {
-      setState(() => _error = 'A reason is required.');
+      setState(() {
+        _error = LocaleKeys.attendance_edit_reason_required_error.tr();
+      });
       return;
     }
+
     final checkIn = _at(_in);
     final checkOut = (_noCheckOut || _out == null) ? null : _at(_out!);
+
     if (checkOut != null && !checkOut.isAfter(checkIn)) {
-      setState(() => _error = 'Check-out must be after check-in.');
+      setState(() {
+        _error = LocaleKeys.attendance_edit_check_out_error.tr();
+      });
       return;
     }
 
@@ -322,6 +342,7 @@ class _EditAttendanceSheetState extends State<_EditAttendanceSheet> {
       _loading = true;
       _error = null;
     });
+
     try {
       await widget.repo.hrEdit(
         id: widget.record.id,
@@ -329,6 +350,7 @@ class _EditAttendanceSheetState extends State<_EditAttendanceSheet> {
         checkOut: checkOut,
         reason: reason,
       );
+
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (e) {
@@ -343,7 +365,8 @@ class _EditAttendanceSheetState extends State<_EditAttendanceSheet> {
   Widget _timeButton(String label, TimeOfDay? value, VoidCallback? onTap) {
     return Expanded(
       child: Sharedboutton(
-        text: '$label  ${value?.format(context) ?? '—'}',
+        text:
+            '$label  ${value == null ? '—' : westernDigits(value.format(context))}',
         color: Appcolors.white,
         bordercolor: Appcolors.border,
         colortext: Appcolors.black,
@@ -366,19 +389,23 @@ class _EditAttendanceSheetState extends State<_EditAttendanceSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Edit attendance', style: AppText.title),
+            Text(LocaleKeys.attendance_edit_title.tr(), style: AppText.title),
             SizedBox(height: 4.h),
             Text(
-              'Every change is logged with your reason.',
+              LocaleKeys.attendance_edit_audit_message.tr(),
               style: AppText.caption,
             ),
             SizedBox(height: 16.h),
             Row(
               children: [
-                _timeButton('In', _in, () => _pick(checkIn: true)),
+                _timeButton(
+                  LocaleKeys.attendance_edit_in.tr(),
+                  _in,
+                  () => _pick(checkIn: true),
+                ),
                 SizedBox(width: 10.w),
                 _timeButton(
-                  'Out',
+                  LocaleKeys.attendance_edit_out.tr(),
                   _noCheckOut ? null : (_out ?? _in),
                   _noCheckOut ? null : () => _pick(checkIn: false),
                 ),
@@ -387,23 +414,28 @@ class _EditAttendanceSheetState extends State<_EditAttendanceSheet> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               activeThumbColor: Appcolors.orange,
-              title: Text('No check-out', style: AppText.body),
+              title: Text(
+                LocaleKeys.attendance_edit_no_check_out.tr(),
+                style: AppText.body,
+              ),
               value: _noCheckOut,
               onChanged: (v) => setState(() {
                 _noCheckOut = v;
-                if (!v) _out ??= const TimeOfDay(hour: 17, minute: 0);
+                if (!v) {
+                  _out ??= const TimeOfDay(hour: 17, minute: 0);
+                }
               }),
             ),
             SharedTextFeild(
               controller: _reason,
-              hintText: 'Reason (required)',
+              hintText: LocaleKeys.attendance_edit_reason_hint.tr(),
               textcolor: Appcolors.black,
               minLines: 2,
               maxLines: 3,
             ),
             SizedBox(height: 16.h),
             Sharedboutton(
-              text: 'Save',
+              text: LocaleKeys.attendance_edit_save.tr(),
               color: Appcolors.orange,
               width: double.infinity,
               height: 52.h,

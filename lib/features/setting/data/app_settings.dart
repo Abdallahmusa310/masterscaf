@@ -8,6 +8,9 @@ class AppSettings {
     required this.deductionAfter,
     required this.yearlyLeaveDays,
     required this.weekendDays,
+    this.officeLat,
+    this.officeLng,
+    this.officeRadiusM = 200,
   });
 
   final TimeOfDay workStart;
@@ -17,6 +20,13 @@ class AppSettings {
 
   /// ISO weekdays: Mon=1 ... Sun=7.
   final List<int> weekendDays;
+
+  /// Company location. Both null = not set yet (no distance is shown or stored).
+  final double? officeLat;
+  final double? officeLng;
+
+  /// Check-ins within this distance (metres) of the company location are "inside the work area".
+  final int officeRadiusM;
 
   static TimeOfDay _parseTime(String value) {
     final parts = value.split(':'); // '08:00:00'
@@ -33,6 +43,10 @@ class AppSettings {
     yearlyLeaveDays: json['yearly_leave_days'] as int,
     weekendDays: ((json['weekend_days'] as List).map((e) => e as int).toList())
       ..sort(),
+    // numeric columns can arrive as int or double
+    officeLat: (json['office_lat'] as num?)?.toDouble(),
+    officeLng: (json['office_lng'] as num?)?.toDouble(),
+    officeRadiusM: (json['office_radius_m'] as int?) ?? 200,
   );
 
   Map<String, dynamic> toUpdate() => {
@@ -41,6 +55,9 @@ class AppSettings {
     'deduction_after': timeToDb(deductionAfter),
     'yearly_leave_days': yearlyLeaveDays,
     'weekend_days': weekendDays,
+    'office_lat': officeLat,
+    'office_lng': officeLng,
+    'office_radius_m': officeRadiusM,
   };
 }
 

@@ -1,18 +1,18 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/features/leave/data/leave_models.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
 class LeaveBalanceCard extends StatelessWidget {
-  const LeaveBalanceCard({
-    super.key,
-    required this.balance,
-    this.title = 'Remaining this year',
-  });
+  const LeaveBalanceCard({super.key, required this.balance, this.title});
 
   final LeaveBalance balance;
-  final String title;
+
+  /// Falls back to the translated "Remaining this year" when null.
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +29,10 @@ class LeaveBalanceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppText.secondary),
+          Text(
+            title ?? context.tr(LocaleKeys.leave_remaining_this_year),
+            style: AppText.secondary,
+          ),
           SizedBox(height: 4.h),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -38,7 +41,10 @@ class LeaveBalanceCard extends StatelessWidget {
               SizedBox(width: 6.w),
               Padding(
                 padding: EdgeInsets.only(bottom: 3.h),
-                child: Text('of ${b.total} days', style: AppText.secondary),
+                child: Text(
+                  LocaleKeys.leave_of_total.plural(b.total),
+                  style: AppText.secondary,
+                ),
               ),
             ],
           ),
@@ -54,7 +60,13 @@ class LeaveBalanceCard extends StatelessWidget {
           ),
           SizedBox(height: 8.h),
           Text(
-            '${b.approved} taken · ${b.pending} pending',
+            context.tr(
+              LocaleKeys.leave_taken_pending,
+              namedArgs: {
+                'approved': '${b.approved}',
+                'pending': '${b.pending}',
+              },
+            ),
             style: AppText.caption,
           ),
         ],

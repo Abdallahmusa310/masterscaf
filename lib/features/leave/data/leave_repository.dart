@@ -8,16 +8,17 @@ class LeaveRepository {
 
   final SupabaseClient _client;
 
-  static final _dateFormat = DateFormat('yyyy-MM-dd');
+  static final _dateFormat = DateFormat('yyyy-MM-dd', 'en');
 
   // Who it belongs to (the embed hint avoids ambiguity with other profile links).
   static const _withEmployee =
       '*, employee:profiles!employee_id(name, employee_code)';
 
   // One request + who it belongs to + its approval steps.
+  // is_auto = the manager step was passed by the database job (nobody decided).
   static const _detailsSelect =
       '*, employee:profiles!employee_id(name, employee_code), '
-      'approvals:leave_approvals(step, decision, note, decided_at)';
+      'approvals:leave_approvals(step, decision, note, decided_at, is_auto)';
 
   /// MY current year balance (pending days are reserved).
   Future<LeaveBalance> fetchBalance() async {
@@ -58,7 +59,8 @@ class LeaveRepository {
       fetchOf(_client.auth.currentUser!.id);
 
   /// Requests the signed-in user may review. RLS decides who is returned:
-  /// HR sees everyone's, a manager sees their department's.
+  /// HR sees everyone's except those still waiting for the manager, a manager
+  /// sees their department's.
   Future<List<LeaveRequest>> fetchReviewable() async {
     final rows = await _client
         .from('leave_requests')
@@ -121,7 +123,7 @@ class LeaveRepository {
     await _client.rpc('cancel_leave', params: {'p_request_id': requestId});
   }
 
-  /// HR (step 1) or the department manager (step 2). The database checks who
+  /// The department manager (step 1) or HR (step 2). The database checks who
   /// may decide, the order, the balance, and that a rejection has a note.
   Future<void> decide({
     required String requestId,

@@ -1,8 +1,9 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
+import 'package:masterscaf/core/helper/digits.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/Sharedboutton.dart';
@@ -13,9 +14,13 @@ import 'package:masterscaf/features/auth/data/auth_repository.dart';
 import 'package:masterscaf/features/auth/data/auth_session.dart';
 import 'package:masterscaf/features/leave/data/leave_models.dart';
 import 'package:masterscaf/features/leave/data/leave_repository.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-enum _StepState { done, rejected, waiting, idle }
+/// done = approved by a person, rejected = rejected by a person,
+/// auto = the database job passed the manager step (nobody decided),
+/// waiting = it is this stage's turn, idle = not reached yet.
+enum _StepState { done, rejected, auto, waiting, idle }
 
 class _Step {
   const _Step(this.title, this.subtitle, this.state);
@@ -39,7 +44,11 @@ class LeaveDetailsScreen extends StatefulWidget {
 
 class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
   final _repo = LeaveRepository();
-  static final _stamp = DateFormat('d MMM, hh:mm a');
+
+  /// "21 Oct, 03:10 PM": month names follow the app language, digits are 0-9.
+  /// Created on every call so it always uses the current language.
+  String _stamp(DateTime d) =>
+      westernDigits(DateFormat('d MMM, hh:mm a').format(d));
 
   LeaveRequest? _request;
   bool _loading = true;
@@ -86,58 +95,72 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Cancel this request?', style: AppText.title),
+        title: Text(
+          ctx.tr(LocaleKeys.leave_cancel_title),
+          style: AppText.title,
+        ),
         content: Text(
-          'Your leave balance will be released.',
+          ctx.tr(LocaleKeys.leave_cancel_message),
           style: AppText.body,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Keep it', style: AppText.link),
+            child: Text(ctx.tr(LocaleKeys.leave_keep_it), style: AppText.link),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
-              'Cancel request',
+              ctx.tr(LocaleKeys.leave_cancel_request),
               style: AppText.link.copyWith(color: Appcolors.error),
             ),
           ),
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
 
-    await _run(() => _repo.cancel(widget.id), done: 'Request cancelled');
+    await _run(
+      () => _repo.cancel(widget.id),
+      done: context.tr(LocaleKeys.leave_request_cancelled),
+    );
   }
 
   Future<void> _approve(LeaveRequest r) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Approve this request?', style: AppText.title),
+        title: Text(
+          ctx.tr(LocaleKeys.leave_approve_title),
+          style: AppText.title,
+        ),
         content: Text(
-          '${r.employeeName ?? 'The employee'}: ${r.days} '
-          '${r.days == 1 ? 'working day' : 'working days'}.',
+          ctx.tr(
+            LocaleKeys.leave_approve_message,
+            namedArgs: {
+              'name': r.employeeName ?? ctx.tr(LocaleKeys.leave_the_employee),
+              'days': LocaleKeys.leave_working_days.plural(r.days),
+            },
+          ),
           style: AppText.body,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppText.link),
+            child: Text(ctx.tr(LocaleKeys.common_cancel), style: AppText.link),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Approve', style: AppText.link),
+            child: Text(ctx.tr(LocaleKeys.leave_approve), style: AppText.link),
           ),
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
 
     await _run(
       () => _repo.decide(requestId: r.id, approve: true),
-      done: 'Request approved',
+      done: context.tr(LocaleKeys.leave_request_approved),
     );
   }
 
@@ -151,11 +174,11 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
       ),
       builder: (_) => const _RejectSheet(),
     );
-    if (note == null) return;
+    if (note == null || !mounted) return;
 
     await _run(
       () => _repo.decide(requestId: r.id, approve: false, note: note),
-      done: 'Request rejected',
+      done: context.tr(LocaleKeys.leave_request_rejected),
     );
   }
 
@@ -183,7 +206,8 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
 
   /// Submitted -> Department manager (only when the request needs one) -> HR review.
   /// Each stage is read from the approvals, so old requests that HR reviewed first
-  /// are still shown correctly.
+  /// are still shown correctly. A manager step written by the database job
+  /// (is_auto) is shown as "Passed to HR automatically", never as an approval.
   List<_Step> _steps(LeaveRequest r) {
     final hr = r.approvalFor('hr');
     final mgr = r.approvalFor('manager');
@@ -191,8 +215,10 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
     final rejected = r.status == 'rejected';
 
     String decided(LeaveApproval a) {
-      final label = a.decision == 'approved' ? 'Approved' : 'Rejected';
-      return '$label · ${_stamp.format(a.decidedAt)}';
+      final label = a.decision == 'approved'
+          ? context.tr(LocaleKeys.leave_approved)
+          : context.tr(LocaleKeys.leave_rejected);
+      return '$label · ${_stamp(a.decidedAt)}';
     }
 
     _Step stage(
@@ -203,6 +229,13 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
       required String idleText,
     }) {
       if (approval != null) {
+        if (approval.isAuto) {
+          return _Step(
+            title,
+            '${context.tr(LocaleKeys.leave_passed_auto)} · ${_stamp(approval.decidedAt)}',
+            _StepState.auto,
+          );
+        }
         return _Step(
           title,
           decided(approval),
@@ -212,29 +245,43 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
         );
       }
       if (cancelled) {
-        return _Step(title, 'Cancelled before review', _StepState.idle);
+        return _Step(
+          title,
+          context.tr(LocaleKeys.leave_cancelled_before),
+          _StepState.idle,
+        );
       }
-      if (rejected) return _Step(title, 'Not reached', _StepState.idle);
+      if (rejected) {
+        return _Step(
+          title,
+          context.tr(LocaleKeys.leave_not_reached),
+          _StepState.idle,
+        );
+      }
       if (myTurn) return _Step(title, waitingText, _StepState.waiting);
       return _Step(title, idleText, _StepState.idle);
     }
 
     return [
-      _Step('Submitted', _stamp.format(r.createdAt), _StepState.done),
+      _Step(
+        context.tr(LocaleKeys.leave_step_submitted),
+        _stamp(r.createdAt),
+        _StepState.done,
+      ),
       if (r.needsManager)
         stage(
-          'Department manager',
+          context.tr(LocaleKeys.leave_step_manager),
           mgr,
           myTurn: r.status == 'pending_manager',
-          waitingText: 'Waiting for the department manager',
-          idleText: 'After HR review',
+          waitingText: context.tr(LocaleKeys.leave_waiting_manager),
+          idleText: context.tr(LocaleKeys.leave_before_hr),
         ),
       stage(
-        'HR review',
+        context.tr(LocaleKeys.leave_step_hr),
         hr,
         myTurn: r.status == 'pending_hr',
-        waitingText: 'Waiting for HR',
-        idleText: 'After the manager review',
+        waitingText: context.tr(LocaleKeys.leave_waiting_hr),
+        idleText: context.tr(LocaleKeys.leave_after_manager),
       ),
     ];
   }
@@ -260,7 +307,7 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
         ErrorBanner(message: _error!),
         TextButton(
           onPressed: _load,
-          child: Text('Retry', style: AppText.link),
+          child: Text(context.tr(LocaleKeys.common_retry), style: AppText.link),
         ),
       ];
     }
@@ -274,13 +321,16 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
     return [
       if (r.employeeName != null) ...[
         Text(r.employeeName!, style: AppText.title),
-        Text(r.employeeCode ?? 'No ID', style: AppText.caption),
+        Text(
+          r.employeeCode ?? context.tr(LocaleKeys.leave_no_id),
+          style: AppText.caption,
+        ),
         SizedBox(height: 8.h),
       ],
       Text(leaveRangeLabel(r.startDate, r.endDate), style: AppText.h2),
       SizedBox(height: 4.h),
       Text(
-        '${r.days} ${r.days == 1 ? 'working day' : 'working days'}',
+        LocaleKeys.leave_working_days.plural(r.days),
         style: AppText.secondary,
       ),
       SizedBox(height: 8.h),
@@ -295,7 +345,7 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
       ),
       SizedBox(height: 16.h),
       _card([
-        Text('Comment', style: AppText.caption),
+        Text(context.tr(LocaleKeys.leave_comment), style: AppText.caption),
         SizedBox(height: 4.h),
         Text(r.comment, style: AppText.body),
       ]),
@@ -303,18 +353,23 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
           rejection.note != null &&
           rejection.note!.isNotEmpty) ...[
         SizedBox(height: 12.h),
-        ErrorBanner(message: 'Reason: ${rejection.note}'),
+        ErrorBanner(
+          message: context.tr(
+            LocaleKeys.leave_reason,
+            namedArgs: {'note': rejection.note!},
+          ),
+        ),
       ],
       SizedBox(height: 12.h),
       _card([
-        Text('Progress', style: AppText.title),
+        Text(context.tr(LocaleKeys.leave_progress), style: AppText.title),
         SizedBox(height: 8.h),
         for (final s in _steps(r)) _stepRow(s),
       ]),
       if (_canDecide(r)) ...[
         SizedBox(height: 16.h),
         Sharedboutton(
-          text: 'Approve',
+          text: context.tr(LocaleKeys.leave_approve),
           color: Appcolors.orange,
           width: double.infinity,
           height: 52.h,
@@ -324,7 +379,7 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
         ),
         SizedBox(height: 10.h),
         Sharedboutton(
-          text: 'Reject',
+          text: context.tr(LocaleKeys.leave_reject),
           color: Appcolors.white,
           bordercolor: Appcolors.error,
           colortext: Appcolors.error,
@@ -336,7 +391,7 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
       ] else if (r.isPending && own) ...[
         SizedBox(height: 16.h),
         Sharedboutton(
-          text: 'Cancel request',
+          text: context.tr(LocaleKeys.leave_cancel_request),
           color: Appcolors.white,
           bordercolor: Appcolors.error,
           colortext: Appcolors.error,
@@ -368,6 +423,7 @@ class _LeaveDetailsScreenState extends State<LeaveDetailsScreen> {
     final (icon, color) = switch (s.state) {
       _StepState.done => (Icons.check_circle, Appcolors.successFg),
       _StepState.rejected => (Icons.cancel, Appcolors.errorFg),
+      _StepState.auto => (Icons.fast_forward, Appcolors.warningFg),
       _StepState.waiting => (Icons.hourglass_top, Appcolors.warningFg),
       _StepState.idle => (Icons.radio_button_unchecked, Appcolors.hint),
     };
@@ -414,7 +470,7 @@ class _RejectSheetState extends State<_RejectSheet> {
   void _submit() {
     final note = _note.text.trim();
     if (note.isEmpty) {
-      setState(() => _error = 'A note is required when rejecting.');
+      setState(() => _error = context.tr(LocaleKeys.leave_note_required));
       return;
     }
     Navigator.pop(context, note);
@@ -432,13 +488,19 @@ class _RejectSheetState extends State<_RejectSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Reject request', style: AppText.title),
+            Text(
+              context.tr(LocaleKeys.leave_reject_title),
+              style: AppText.title,
+            ),
             SizedBox(height: 4.h),
-            Text('The employee will see your note.', style: AppText.caption),
+            Text(
+              context.tr(LocaleKeys.leave_reject_hint),
+              style: AppText.caption,
+            ),
             SizedBox(height: 16.h),
             SharedTextFeild(
               controller: _note,
-              hintText: 'Reason (required)',
+              hintText: context.tr(LocaleKeys.leave_reason_hint),
               textcolor: Appcolors.black,
               minLines: 3,
               maxLines: 5,
@@ -452,7 +514,7 @@ class _RejectSheetState extends State<_RejectSheet> {
             ],
             SizedBox(height: 16.h),
             Sharedboutton(
-              text: 'Reject',
+              text: context.tr(LocaleKeys.leave_reject),
               color: Appcolors.error,
               width: double.infinity,
               height: 52.h,

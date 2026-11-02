@@ -1,3 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:masterscaf/core/widgets/pull_refresh.dart';
+import 'package:masterscaf/features/profile/widgets/transaltion-bottomsheet.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -54,10 +58,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  // context.tr (not 'key'.tr()) so the screen rebuilds when the language changes.
   String get _roleLabel => switch (AuthSession.instance.role) {
-    AppRole.hr => 'HR',
-    AppRole.manager => 'Department manager',
-    AppRole.employee => 'Employee',
+    AppRole.hr => context.tr(LocaleKeys.profile_role_hr),
+    AppRole.manager => context.tr(LocaleKeys.profile_role_manager),
+    AppRole.employee => context.tr(LocaleKeys.profile_role_employee),
     AppRole.none => '',
   };
 
@@ -81,9 +86,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (_) => _ChangePasswordSheet(repo: _repo),
     );
     if (changed == true && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Password updated')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.tr(LocaleKeys.profile_password_updated)),
+        ),
+      );
     }
   }
 
@@ -92,17 +99,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Log out?', style: AppText.title),
-        content: Text('You will need to sign in again.', style: AppText.body),
+        title: Text(
+          ctx.tr(LocaleKeys.profile_logout_title),
+          style: AppText.title,
+        ),
+        content: Text(
+          ctx.tr(LocaleKeys.profile_logout_message),
+          style: AppText.body,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppText.link),
+            child: Text(ctx.tr(LocaleKeys.common_cancel), style: AppText.link),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
-              'Log out',
+              ctx.tr(LocaleKeys.profile_log_out),
               style: AppText.link.copyWith(color: Appcolors.error),
             ),
           ),
@@ -120,8 +133,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       backgroundColor: Appcolors.backgroundcolor,
       body: SafeArea(
         top: false,
-        child: CustomScrollView(
-          slivers: [const SharedSliverAppBar(), ..._body()],
+        child: PullRefresh(
+          child: CustomScrollView(
+            slivers: [const SharedSliverAppBar(), ..._body()],
+          ),
         ),
       ),
     );
@@ -151,7 +166,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ErrorBanner(message: _error!),
                 TextButton(
                   onPressed: _load,
-                  child: Text('Retry', style: AppText.link),
+                  child: Text(
+                    context.tr(LocaleKeys.common_retry),
+                    style: AppText.link,
+                  ),
                 ),
               ],
             ),
@@ -189,9 +207,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               child: Column(
                 children: [
-                  _row('Employee ID', p.employeeCode ?? 'Not assigned yet'),
-                  _row('Email', p.email),
-                  _row('Department', p.departmentName ?? '—'),
+                  _row(
+                    context.tr(LocaleKeys.profile_employee_id),
+                    p.employeeCode ??
+                        context.tr(LocaleKeys.profile_not_assigned),
+                  ),
+                  _row(context.tr(LocaleKeys.profile_email), p.email),
+                  _row(
+                    context.tr(LocaleKeys.profile_department),
+                    p.departmentName ?? '—',
+                  ),
                 ],
               ),
             ),
@@ -207,13 +232,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
             if (_isManagerOrHr) ...[
               _linkTile(
                 Icons.history,
-                'My attendance',
+                context.tr(LocaleKeys.profile_my_attendance),
                 () => context.push(AppConstants.myAttendance),
               ),
               SizedBox(height: 12.h),
               _linkTile(
                 Icons.beach_access_outlined,
-                'My leave',
+                context.tr(LocaleKeys.profile_my_leave),
                 () => context.push(AppConstants.myLeave),
               ),
               SizedBox(height: 12.h),
@@ -223,20 +248,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
             if (AuthSession.instance.role == AppRole.hr) ...[
               _linkTile(
                 Icons.settings_outlined,
-                'Settings',
+                context.tr(LocaleKeys.profile_settings),
                 () => context.push(AppConstants.hrSettings),
               ),
               SizedBox(height: 12.h),
               _linkTile(
                 Icons.fact_check_outlined,
-                'Audit log',
+                context.tr(LocaleKeys.profile_audit_log),
                 () => context.push(AppConstants.hrAudit),
               ),
               SizedBox(height: 12.h),
             ],
 
+            // Everyone can change the app language.
+            _linkTile(
+              Icons.translate,
+              context.tr(LocaleKeys.language_title),
+              () => LanguageSheet.show(context),
+            ),
+            SizedBox(height: 12.h),
+
             Sharedboutton(
-              text: 'Change password',
+              text: context.tr(LocaleKeys.profile_change_password),
               color: Appcolors.white,
               bordercolor: Appcolors.border,
               colortext: Appcolors.black,
@@ -247,7 +280,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             SizedBox(height: 12.h),
             Sharedboutton(
-              text: 'Log out',
+              text: context.tr(LocaleKeys.profile_log_out),
               color: Appcolors.white,
               bordercolor: Appcolors.error,
               colortext: Appcolors.error,
@@ -361,11 +394,14 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Change password', style: AppText.title),
+              Text(
+                context.tr(LocaleKeys.profile_change_password),
+                style: AppText.title,
+              ),
               SizedBox(height: 16.h),
               SharedTextFeild(
                 controller: _newController,
-                hintText: 'New password',
+                hintText: context.tr(LocaleKeys.profile_new_password),
                 textcolor: Appcolors.black,
                 obscureText: true,
                 autocorrect: false,
@@ -375,18 +411,19 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
               SizedBox(height: 12.h),
               SharedTextFeild(
                 controller: _confirmController,
-                hintText: 'Confirm new password',
+                hintText: context.tr(LocaleKeys.profile_confirm_password),
                 textcolor: Appcolors.black,
                 obscureText: true,
                 autocorrect: false,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _submit(),
-                validator: (v) =>
-                    v == _newController.text ? null : 'Passwords do not match',
+                validator: (v) => v == _newController.text
+                    ? null
+                    : context.tr(LocaleKeys.profile_passwords_mismatch),
               ),
               SizedBox(height: 16.h),
               Sharedboutton(
-                text: 'Update password',
+                text: context.tr(LocaleKeys.profile_update_password),
                 color: Appcolors.orange,
                 width: double.infinity,
                 height: 52.h,

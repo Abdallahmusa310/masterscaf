@@ -1,5 +1,6 @@
 // lib/features/staff/widgets/staff_details_screen.dart
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
@@ -14,6 +15,7 @@ import 'package:masterscaf/features/attendance/data/attendance_format.dart';
 import 'package:masterscaf/features/attendance/widgets/monthly_attendance_list.dart';
 import 'package:masterscaf/features/auth/data/department_field.dart';
 import 'package:masterscaf/features/leave/widgets/employee_leave_section.dart';
+import 'package:masterscaf/features/location/employee_work_locationsection.dart';
 import 'package:masterscaf/features/rating/widgets/employee_rating_section.dart';
 import 'package:masterscaf/features/staff/data/staff_member.dart';
 import 'package:masterscaf/features/staff/data/staff_repository.dart';
@@ -88,7 +90,7 @@ class _StaffDetailsScreenState extends State<StaffDetailsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Details updated')));
+        ).showSnackBar(SnackBar(content: Text('staff_details.updated'.tr())));
       }
     }
   }
@@ -100,20 +102,20 @@ class _StaffDetailsScreenState extends State<StaffDetailsScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text('Disable this account?', style: AppText.title),
+          title: Text('staff_details.disable_title'.tr(), style: AppText.title),
           content: Text(
-            '${m.name} will not be able to use the app.',
+            'staff_details.disable_message'.tr(namedArgs: {'name': m.name}),
             style: AppText.body,
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text('Cancel', style: AppText.link),
+              child: Text('common.cancel'.tr(), style: AppText.link),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(
-                'Disable',
+                'staff_details.disable'.tr(),
                 style: AppText.link.copyWith(color: Appcolors.error),
               ),
             ),
@@ -180,7 +182,7 @@ class _StaffDetailsScreenState extends State<StaffDetailsScreen> {
                 ErrorBanner(message: _error!),
                 TextButton(
                   onPressed: _load,
-                  child: Text('Retry', style: AppText.link),
+                  child: Text('common.retry'.tr(), style: AppText.link),
                 ),
               ],
             ),
@@ -214,26 +216,26 @@ class _StaffDetailsScreenState extends State<StaffDetailsScreen> {
                 children: [
                   StatusBadge(
                     info: m.isHr
-                        ? const StatusInfo(
-                            'HR',
+                        ? StatusInfo(
+                            'profile.role_hr'.tr(),
                             Appcolors.infoBg,
                             Appcolors.infoFg,
                           )
-                        : const StatusInfo(
-                            'Employee',
+                        : StatusInfo(
+                            'profile.role_employee'.tr(),
                             Appcolors.neutralBg,
                             Appcolors.textSecondary,
                           ),
                   ),
                   StatusBadge(
                     info: m.isDisabled
-                        ? const StatusInfo(
-                            'Disabled',
+                        ? StatusInfo(
+                            'staff_details.disabled'.tr(),
                             Appcolors.errorBg,
                             Appcolors.errorFg,
                           )
-                        : const StatusInfo(
-                            'Active',
+                        : StatusInfo(
+                            'staff_details.active'.tr(),
                             Appcolors.successBg,
                             Appcolors.successFg,
                           ),
@@ -250,16 +252,19 @@ class _StaffDetailsScreenState extends State<StaffDetailsScreen> {
               ),
               child: Column(
                 children: [
-                  _row('Employee ID', m.employeeCode ?? 'Not assigned yet'),
-                  _row('Email', m.email),
-                  _row('Department', m.departmentName ?? '—'),
+                  _row(
+                    'profile.employee_id'.tr(),
+                    m.employeeCode ?? 'profile.not_assigned'.tr(),
+                  ),
+                  _row('profile.email'.tr(), m.email),
+                  _row('profile.department'.tr(), m.departmentName ?? '—'),
                 ],
               ),
             ),
             if (widget.canManage) ...[
               SizedBox(height: 16.h),
               Sharedboutton(
-                text: 'Edit details',
+                text: 'staff_details.edit_details'.tr(),
                 color: Appcolors.white,
                 bordercolor: Appcolors.border,
                 colortext: Appcolors.black,
@@ -271,7 +276,9 @@ class _StaffDetailsScreenState extends State<StaffDetailsScreen> {
               if (!_isSelf) ...[
                 SizedBox(height: 10.h),
                 Sharedboutton(
-                  text: m.isDisabled ? 'Enable account' : 'Disable account',
+                  text: m.isDisabled
+                      ? 'staff_details.enable_account'.tr()
+                      : 'staff_details.disable_account'.tr(),
                   color: Appcolors.white,
                   bordercolor: m.isDisabled
                       ? Appcolors.border
@@ -290,14 +297,16 @@ class _StaffDetailsScreenState extends State<StaffDetailsScreen> {
             // Rating: the department manager rates; HR and others read only.
             if (!_isSelf) ...[
               SizedBox(height: 24.h),
-              Text('Rating', style: AppText.title),
+              Text('staff_details.rating'.tr(), style: AppText.title),
               SizedBox(height: 8.h),
               EmployeeRatingSection(employeeId: widget.employeeId),
+              SizedBox(height: 12.h),
+              EmployeeWorkLocationSection(employeeId: widget.employeeId),
             ],
 
             // Leave: remaining balance + all requests (dates, days, status, details).
             SizedBox(height: 24.h),
-            Text('Leave', style: AppText.title),
+            Text('staff_details.leave'.tr(), style: AppText.title),
             SizedBox(height: 8.h),
             EmployeeLeaveSection(
               employeeId: widget.employeeId,
@@ -307,7 +316,7 @@ class _StaffDetailsScreenState extends State<StaffDetailsScreen> {
             ),
 
             SizedBox(height: 24.h),
-            Text('Attendance', style: AppText.title),
+            Text('staff_details.attendance'.tr(), style: AppText.title),
             SizedBox(height: 4.h),
             MonthlyAttendanceList(
               employeeId: widget.employeeId,
@@ -398,11 +407,11 @@ class _EditSheetState extends State<_EditSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Edit details', style: AppText.title),
+            Text('staff_details.edit_details'.tr(), style: AppText.title),
             SizedBox(height: 16.h),
             SharedTextFeild(
               controller: _code,
-              hintText: 'Employee ID',
+              hintText: 'profile.employee_id'.tr(),
               textcolor: Appcolors.black,
               autocorrect: false,
               textInputAction: TextInputAction.done,
@@ -422,7 +431,7 @@ class _EditSheetState extends State<_EditSheet> {
                 }
                 final list = snapshot.data!;
                 return SharedDropdownField<String>(
-                  hintText: 'Department',
+                  hintText: 'profile.department'.tr(),
                   initialValue: list.any((d) => d.id == _departmentId)
                       ? _departmentId
                       : null,
@@ -436,7 +445,7 @@ class _EditSheetState extends State<_EditSheet> {
             ),
             SizedBox(height: 16.h),
             Sharedboutton(
-              text: 'Save',
+              text: 'staff_details.save'.tr(),
               color: Appcolors.orange,
               width: double.infinity,
               height: 52.h,

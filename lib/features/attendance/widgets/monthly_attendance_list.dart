@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
 import 'package:masterscaf/core/theme/Appcolors.dart';
@@ -52,14 +53,17 @@ class _MonthlyAttendanceListState extends State<MonthlyAttendanceList> {
       _loading = true;
       _error = null;
     });
+
     try {
       final id =
           widget.employeeId ?? Supabase.instance.client.auth.currentUser!.id;
       final list = await _repo.fetchMonthOf(id, _month);
+
       if (!mounted) return;
       setState(() => _records = list);
     } catch (e) {
       debugPrint('MONTH LIST ERROR: ${e.runtimeType} -> $e');
+
       if (!mounted) return;
       setState(() => _error = mapError(e));
     } finally {
@@ -68,12 +72,16 @@ class _MonthlyAttendanceListState extends State<MonthlyAttendanceList> {
   }
 
   void _changeMonth(int delta) {
-    setState(() => _month = DateTime(_month.year, _month.month + delta, 1));
+    setState(() {
+      _month = DateTime(_month.year, _month.month + delta, 1);
+    });
     _load();
   }
 
   @override
   Widget build(BuildContext context) {
+    final locale = context.locale.toString();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -85,7 +93,7 @@ class _MonthlyAttendanceListState extends State<MonthlyAttendanceList> {
             ),
             Expanded(
               child: Text(
-                DateFormat('MMMM yyyy').format(_month),
+                DateFormat('MMMM yyyy', locale).format(_month),
                 textAlign: TextAlign.center,
                 style: AppText.title,
               ),
@@ -95,7 +103,7 @@ class _MonthlyAttendanceListState extends State<MonthlyAttendanceList> {
               icon: const Icon(Icons.chevron_right),
             ),
             IconButton(
-              tooltip: 'Refresh',
+              tooltip: LocaleKeys.attendance_monthly_refresh.tr(),
               onPressed: _loading ? null : _load,
               icon: const Icon(Icons.refresh),
             ),
@@ -116,42 +124,48 @@ class _MonthlyAttendanceListState extends State<MonthlyAttendanceList> {
         ),
       );
     }
+
     if (_error != null) {
       return Column(
         children: [
           ErrorBanner(message: _error!),
           TextButton(
             onPressed: _load,
-            child: Text('Retry', style: AppText.link),
+            child: Text(LocaleKeys.common_retry.tr(), style: AppText.link),
           ),
         ],
       );
     }
+
     if (_records.isEmpty) {
       return Padding(
         padding: EdgeInsets.symmetric(vertical: 32.h),
         child: Center(
-          child: Text('No attendance records this month.',
-              style: AppText.secondary),
+          child: Text(
+            LocaleKeys.attendance_monthly_empty.tr(),
+            style: AppText.secondary,
+          ),
         ),
       );
     }
+
     return Column(
       children: [
-        for (final r in _records) ...[
-          _item(r),
-          SizedBox(height: 10.h),
-        ],
+        for (final r in _records) ...[_item(r), SizedBox(height: 10.h)],
       ],
     );
   }
 
   Widget _item(AttendanceRecord r) {
     final date = DateTime.parse(r.workDate);
+    final locale = context.locale.toString();
+
     final times = r.isCompleted
         ? '${formatTime(r.checkIn)} → ${formatTime(r.checkOut!)} · ${formatDuration(r.worked!)}'
         : '${formatTime(r.checkIn)} → —';
+
     final radius = BorderRadius.circular(14.r);
+
     return Material(
       color: Appcolors.white,
       borderRadius: radius,
@@ -166,8 +180,10 @@ class _MonthlyAttendanceListState extends State<MonthlyAttendanceList> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(DateFormat('EEE, d MMM').format(date),
-                      style: AppText.bodyBold),
+                  Text(
+                    DateFormat('EEE, d MMM', locale).format(date),
+                    style: AppText.bodyBold,
+                  ),
                   StatusBadge(info: statusInfo(r)),
                 ],
               ),
