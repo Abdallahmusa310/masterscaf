@@ -21,10 +21,19 @@ class AuthSession extends ChangeNotifier {
   late final StreamSubscription<AuthState> _sub;
 
   AppRole? _role;
+  String? _roleOwner; // the user id that _role belongs to
   bool _booting = false;
   bool _loadingRole = false;
   bool _roleLoadFailed = false;
-  bool _fetching = false;
+
+  // Guards against two problems:
+  //  - the same user loading the role twice at the same time
+  //  - an old (signed-out / other user) load finishing late and overwriting
+  //    the role of the user who is signed in now
+  String? _fetchingFor;
+  int _epoch = 0;
+
+  String? get _userId => Supabase.instance.client.auth.currentUser?.id;
 
   bool get hasSession => _repo.session != null;
   bool get booting => _booting;
@@ -64,21 +73,37 @@ class AuthSession extends ChangeNotifier {
     switch (data.event) {
       case AuthChangeEvent.initialSession:
       case AuthChangeEvent.signedIn:
-        if (data.session != null) _loadRole();
+        final uid = data.session?.user.id;
+        if (uid == null) return;
+        // A different user signed in: forget the previous user's role first.
+        if (_roleOwner != null && _roleOwner != uid) _clear();
+        _loadRole();
       case AuthChangeEvent.signedOut:
-        _role = null;
-        _booting = false;
-        _loadingRole = false;
-        _roleLoadFailed = false;
+        _clear();
         notifyListeners();
       default:
         break;
     }
   }
 
+  /// Forgets everything about the previous user and cancels any load in flight.
+  void _clear() {
+    _epoch++;
+    _fetchingFor = null;
+    _role = null;
+    _roleOwner = null;
+    _booting = false;
+    _loadingRole = false;
+    _roleLoadFailed = false;
+  }
+
   Future<void> _loadRole() async {
-    if (_fetching) return;
-    _fetching = true;
+    final uid = _userId;
+    if (uid == null) return;
+    if (_fetchingFor == uid) return; // already loading for this user
+
+    _fetchingFor = uid;
+    final epoch = ++_epoch;
 
     // Block the UI only while the role is still unknown.
     final blocking = _role == null;
@@ -89,18 +114,32 @@ class AuthSession extends ChangeNotifier {
     }
 
     try {
-      _role = await _repo.fetchRole();
+      final role = await _repo.fetchRole();
+      if (epoch != _epoch) return; // signed out / switched user meanwhile
+      _role = role;
+      _roleOwner = uid;
       _roleLoadFailed = false;
-    } catch (_) {
+    } catch (e) {
+      if (epoch != _epoch) return;
+      debugPrint('Role load failed: $e');
       if (_role == null) {
         _role = AppRole.none;
+        _roleOwner = uid;
         _roleLoadFailed = true; // the status screen shows a retry
       }
     } finally {
-      _fetching = false;
-      _loadingRole = false;
-      _booting = false;
-      notifyListeners();
+      if (epoch == _epoch) {
+        _fetchingFor = null;
+        _loadingRole = false;
+        _booting = false;
+        notifyListeners();
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    _sub.cancel();
+    super.dispose();
   }
 }

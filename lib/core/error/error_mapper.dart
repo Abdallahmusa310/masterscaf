@@ -1,9 +1,14 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const _generic = 'Something went wrong. Please try again.';
 const _offline = 'No internet connection. Check your network and try again.';
+const _timeout = 'The request took too long. Please try again.';
+const _sessionExpired = 'Your session expired. Please log in again.';
+const _forbidden = 'You are not allowed to do this.';
 
 /// Backend exception codes (raised by the SQL functions) -> user messages.
 const Map<String, String> _codeMessages = {
@@ -12,7 +17,7 @@ const Map<String, String> _codeMessages = {
   'ALREADY_CHECKED_IN': 'You already checked in today.',
   'NO_CHECK_IN': 'You need to check in before you check out.',
   'ALREADY_CHECKED_OUT': 'You already checked out today.',
-  'FORBIDDEN': 'You are not allowed to do this.',
+  'FORBIDDEN': _forbidden,
   'REASON_REQUIRED': 'A reason is required.',
   'CHECK_IN_REQUIRED': 'A check-in time is required.',
   'NOT_FOUND': 'Record not found.',
@@ -34,37 +39,73 @@ const Map<String, String> _codeMessages = {
 
 /// Turns any error (Auth, RPC codes, network) into a short, friendly message.
 String mapError(Object error) {
-  if (error is AuthRetryableFetchException || error is SocketException) {
-    return _offline;
-  }
+  final message = _map(error);
+  // In debug, unmapped errors are printed so they can be added above.
+  if (message == _generic && kDebugMode) debugPrint('Unmapped error: $error');
+  return message;
+}
+
+String _map(Object error) {
+  // Must come before AuthException (it is a subclass of it).
+  if (error is AuthRetryableFetchException) return _offline;
   if (error is AuthException) return _mapAuth(error);
   if (error is PostgrestException) return _mapPostgrest(error);
+  if (error is TimeoutException) return _timeout;
+  if (_isNetworkError(error)) return _offline;
   return _generic;
 }
 
+bool _isNetworkError(Object error) {
+  if (error is SocketException) return true;
+  // Some network failures arrive wrapped (e.g. http's ClientException),
+  // and importing that package just for the type is not worth it.
+  final text = error.toString();
+  return text.contains('SocketException') ||
+      text.contains('ClientException') ||
+      text.contains('Failed host lookup') ||
+      text.contains('Network is unreachable');
+}
+
 String _mapAuth(AuthException e) {
+  final code = e.code ?? '';
   final msg = e.message.toLowerCase();
 
-  if (msg.contains('invalid login credentials')) {
+  if (code == 'invalid_credentials' ||
+      msg.contains('invalid login credentials')) {
     return 'Invalid email or password.';
   }
-  if (msg.contains('email not confirmed')) {
+  if (code == 'email_not_confirmed' || msg.contains('email not confirmed')) {
     return 'Please confirm your email first.';
   }
-  if (msg.contains('already registered')) {
+  if (code == 'user_already_exists' ||
+      code == 'email_exists' ||
+      msg.contains('already registered')) {
     return 'This email is already registered.';
   }
-  if (msg.contains('rate limit') || e.statusCode == '429') {
+  if (code == 'over_request_rate_limit' ||
+      code == 'over_email_send_rate_limit' ||
+      e.statusCode == '429' ||
+      msg.contains('rate limit')) {
     return 'Too many attempts. Try again in a few minutes.';
   }
-  if (msg.contains('password') && msg.contains('characters')) {
+  if (code == 'weak_password' ||
+      (msg.contains('password') && msg.contains('characters'))) {
     return 'Password is too short.';
   }
-  if (msg.contains('different from the old password')) {
+  if (code == 'same_password' ||
+      msg.contains('different from the old password')) {
     return 'Choose a password different from your current one.';
   }
-  if (msg.contains('reauthentication') || msg.contains('recent login')) {
+  if (code == 'reauthentication_needed' ||
+      msg.contains('reauthentication') ||
+      msg.contains('recent login')) {
     return 'Please log out and log in again, then retry.';
+  }
+  if (code == 'session_expired' ||
+      code == 'session_not_found' ||
+      code == 'refresh_token_not_found' ||
+      msg.contains('jwt expired')) {
+    return _sessionExpired;
   }
   return _generic;
 }
@@ -74,7 +115,20 @@ String _mapPostgrest(PostgrestException e) {
   for (final entry in _codeMessages.entries) {
     if (text.contains(entry.key)) return entry.value;
   }
-  if (e.code == '42501') return 'You are not allowed to do this.';
-  if (e.code == '23505') return 'This value is already used by someone else.';
+  switch (e.code) {
+    case '42501':
+      return _forbidden;
+    case '23505':
+      return 'This value is already used by someone else.';
+    case '23503':
+      return 'This item is linked to other data, so the action cannot be done.';
+    case 'PGRST301':
+      return _sessionExpired;
+    case 'PGRST116':
+      return 'Record not found.';
+    case '57014':
+      return _timeout;
+  }
+  if (text.contains('JWT expired')) return _sessionExpired;
   return _generic;
 }

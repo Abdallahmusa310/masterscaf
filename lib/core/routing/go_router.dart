@@ -30,6 +30,10 @@ import 'package:masterscaf/features/splash/splash_screen.dart';
 import 'package:masterscaf/features/staff/widgets/staff_details_screen.dart';
 import 'package:masterscaf/features/staff/widgets/staff_list_screen.dart';
 
+/// A page with the app's standard transition (for pages with no parameters).
+GoRouterPageBuilder _page(Widget child) =>
+    (context, state) => appPage(state: state, child: child);
+
 /// A tab page (no transition between tabs).
 GoRoute _tab(String path, Widget child) => GoRoute(
   path: path,
@@ -82,11 +86,7 @@ GoRoute _leaveDetailsRoute() => GoRoute(
 /// "New request" and "request details" pages of my leave (the first
 /// route must be 'new', so it is not read as an id).
 List<RouteBase> _leaveSubRoutes() => [
-  GoRoute(
-    path: 'new',
-    pageBuilder: (context, state) =>
-        appPage(state: state, child: const NewLeaveRequestScreen()),
-  ),
+  GoRoute(path: 'new', pageBuilder: _page(const NewLeaveRequestScreen())),
   _leaveDetailsRoute(),
 ];
 
@@ -94,6 +94,12 @@ final GoRouter router = GoRouter(
   initialLocation: AppConstants.splashScreen,
   refreshListenable: AuthSession.instance,
   redirect: _redirect,
+  // Unknown path / bad link: go through the splash, which sends the user
+  // to the right place for their state, instead of the default error page.
+  onException: (context, state, router) {
+    debugPrint('Unknown route: ${state.uri}');
+    router.go(AppConstants.splashScreen);
+  },
   routes: [
     GoRoute(
       path: AppConstants.splashScreen,
@@ -103,21 +109,15 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: AppConstants.loginScreen,
-      pageBuilder: (BuildContext context, GoRouterState state) {
-        return appPage(state: state, child: const LoginScreen());
-      },
+      pageBuilder: _page(const LoginScreen()),
     ),
     GoRoute(
       path: AppConstants.signUpScreen,
-      pageBuilder: (BuildContext context, GoRouterState state) {
-        return appPage(state: state, child: const SignUpScreen());
-      },
+      pageBuilder: _page(const SignUpScreen()),
     ),
     GoRoute(
       path: AppConstants.pendingScreen,
-      pageBuilder: (BuildContext context, GoRouterState state) {
-        return appPage(state: state, child: const PendingScreen());
-      },
+      pageBuilder: _page(const PendingScreen()),
     ),
 
     // Employee area: Home, Attendance, Leave, Profile.
@@ -215,28 +215,22 @@ final GoRouter router = GoRouter(
     // Full-screen pages (outside the tabs).
     GoRoute(
       path: AppConstants.hrAccounts,
-      pageBuilder: (BuildContext context, GoRouterState state) {
-        return appPage(state: state, child: const NewAccountsScreen());
-      },
+      pageBuilder: _page(const NewAccountsScreen()),
     ),
 
     // HR: settings (work hours, leave days, weekend, holidays).
     GoRoute(
       path: AppConstants.hrSettings,
-      pageBuilder: (BuildContext context, GoRouterState state) {
-        return appPage(state: state, child: const SettingsScreen());
-      },
+      pageBuilder: _page(const SettingsScreen()),
     ),
     GoRoute(
       path: AppConstants.hrWorkLocations,
-      builder: (context, state) => const WorkLocationsScreen(),
+      pageBuilder: _page(const WorkLocationsScreen()),
     ),
     // HR: audit log (read-only).
     GoRoute(
       path: AppConstants.hrAudit,
-      pageBuilder: (BuildContext context, GoRouterState state) {
-        return appPage(state: state, child: const AuditLogScreen());
-      },
+      pageBuilder: _page(const AuditLogScreen()),
     ),
 
     _staffDetailsRoute(base: AppConstants.hrStaff, canManage: true),
@@ -257,29 +251,23 @@ final GoRouter router = GoRouter(
     // HR: leave requests to review (opened from the dashboard card).
     GoRoute(
       path: AppConstants.hrLeave,
-      pageBuilder: (BuildContext context, GoRouterState state) {
-        return appPage(
-          state: state,
-          child: const LeaveRequestsScreen(
-            basePath: AppConstants.hrLeave,
-            showBack: true,
-          ),
-        );
-      },
+      pageBuilder: _page(
+        const LeaveRequestsScreen(
+          basePath: AppConstants.hrLeave,
+          showBack: true,
+        ),
+      ),
       routes: [_leaveDetailsRoute()],
     ),
 
     // "My attendance" for manager and HR (employees use their Attendance tab).
     GoRoute(
       path: AppConstants.myAttendance,
-      pageBuilder: (BuildContext context, GoRouterState state) {
-        return appPage(
-          state: state,
-          child: const AttendanceHistoryScreen(
-            detailsBasePath: AppConstants.myAttendance,
-          ),
-        );
-      },
+      pageBuilder: _page(
+        const AttendanceHistoryScreen(
+          detailsBasePath: AppConstants.myAttendance,
+        ),
+      ),
       routes: [
         GoRoute(
           path: ':id',
@@ -294,15 +282,9 @@ final GoRouter router = GoRouter(
     // "My leave" for manager and HR (employees use their Leave tab).
     GoRoute(
       path: AppConstants.myLeave,
-      pageBuilder: (BuildContext context, GoRouterState state) {
-        return appPage(
-          state: state,
-          child: const LeaveScreen(
-            basePath: AppConstants.myLeave,
-            showBack: true,
-          ),
-        );
-      },
+      pageBuilder: _page(
+        const LeaveScreen(basePath: AppConstants.myLeave, showBack: true),
+      ),
       routes: _leaveSubRoutes(),
     ),
   ],
