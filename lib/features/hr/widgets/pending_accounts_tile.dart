@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masterscaf/core/helper/app_constans.dart';
-import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/theme/app_colors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/features/hr/data/accounts_repository.dart';
 import 'package:masterscaf/generated/locale_keys.g.dart';

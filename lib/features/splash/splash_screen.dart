@@ -6,7 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masterscaf/core/helper/app_constans.dart';
-import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/theme/app_colors.dart';
 
 class Splashscreen extends StatefulWidget {
   const Splashscreen({super.key});

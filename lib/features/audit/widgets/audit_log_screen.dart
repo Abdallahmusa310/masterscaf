@@ -4,7 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
-import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/theme/app_colors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/app_page.dart';
 import 'package:masterscaf/features/audit/data/audit_entry.dart';

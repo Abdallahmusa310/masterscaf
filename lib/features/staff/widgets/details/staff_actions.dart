@@ -1,8 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:masterscaf/core/theme/Appcolors.dart';
-import 'package:masterscaf/core/widgets/Sharedboutton.dart';
+import 'package:masterscaf/core/theme/app_colors.dart';
+import 'package:masterscaf/core/widgets/shared_button.dart';
 import 'package:masterscaf/features/staff/data/staff_member.dart';
 
 /// HR actions: edit details and enable / disable the account.

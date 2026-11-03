@@ -4,7 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
-import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/theme/app_colors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/confirm_dialog.dart';
 import 'package:masterscaf/core/widgets/shared_appbar.dart';

@@ -5,7 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
 import 'package:masterscaf/core/helper/digits.dart';
-import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/theme/app_colors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/features/rating/data/rating_repository.dart';
 import 'package:masterscaf/generated/locale_keys.g.dart';

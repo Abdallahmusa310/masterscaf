@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/theme/app_colors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/features/auth/data/auth_repository.dart';
 

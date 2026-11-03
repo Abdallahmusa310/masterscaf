@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:masterscaf/core/helper/app_constans.dart';
-import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/theme/app_colors.dart';
 import 'package:masterscaf/features/auth/auth_header.dart';
 import 'package:masterscaf/features/auth/auth_switchlink.dart';
 import 'package:masterscaf/features/auth/sign_up/sign_up_form.dart';

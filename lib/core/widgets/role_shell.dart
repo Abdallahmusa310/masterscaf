@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/theme/app_colors.dart';
 
 /// Bottom-tab container shared by all roles. Each role passes its own tabs.
 class RoleShell extends StatelessWidget {

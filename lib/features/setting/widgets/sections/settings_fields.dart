@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:masterscaf/core/helper/digits.dart';
-import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/theme/app_colors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
-import 'package:masterscaf/core/widgets/Sharedboutton.dart';
-import 'package:masterscaf/core/widgets/SharedTextFeild.dart';
+import 'package:masterscaf/core/widgets/shared_button.dart';
+import 'package:masterscaf/core/widgets/shared_text_field.dart';
 
 /// Time in the app language, but with 0-9 digits like the rest of the app.
 String settingsTime(BuildContext context, TimeOfDay t) =>

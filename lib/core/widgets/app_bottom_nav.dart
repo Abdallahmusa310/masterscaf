@@ -1,7 +1,7 @@
 // lib/core/widgets/app_bottom_nav.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/theme/app_colors.dart';
 import 'package:masterscaf/core/theme/appfont_extntion.dart';
 
 /// Employee navigation (text only, like the prototype): Home · Attendance · Leave · Profile

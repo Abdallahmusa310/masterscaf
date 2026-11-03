@@ -3,7 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:masterscaf/core/widgets/pull_refresh.dart';
 import 'package:masterscaf/generated/locale_keys.g.dart';
-import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/theme/app_colors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/shared_appbar.dart';
 import 'package:masterscaf/features/attendance/widgets/check_in_card.dart';

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:masterscaf/core/theme/Appcolors.dart';
+import 'package:masterscaf/core/theme/app_colors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
-import 'package:masterscaf/core/widgets/SharedTextFeild.dart';
+import 'package:masterscaf/core/widgets/shared_text_field.dart';
 
 /// Labeled numeric field. [decimal] allows . , and - (coordinates);
 /// otherwise only digits (radius). Arabic digits are accepted in both.
