@@ -1,6 +1,9 @@
+// lib/features/reports/widgets/reports_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:masterscaf/features/attendance/data/report_excel.dart';
+import 'package:masterscaf/features/attendance/data/report_repository.dart';
 import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
@@ -9,8 +12,6 @@ import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/shared_button.dart';
 import 'package:masterscaf/core/widgets/shared_appbar.dart';
 import 'package:masterscaf/core/widgets/shared_dropdown_field.dart';
-import 'package:masterscaf/features/attendance/data/report_excel.dart';
-import 'package:masterscaf/features/attendance/data/report_repository.dart';
 import 'package:masterscaf/features/auth/data/department_field.dart';
 
 /// HR Reports tab: pick a period (and optionally a department), export an Excel file.
@@ -103,7 +104,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     });
 
     try {
-      var rows = await _repo.fetch(_from, _to);
+      var rows = await _repo.fetchDetail(_from, _to);
 
       if (!mounted) return;
 
@@ -120,12 +121,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
         return;
       }
 
-      final bytes = buildAttendanceReport(
-        rows: rows,
-        from: _from,
-        to: _to,
-        department: dep,
-      );
+      final employeeCount = rows.map((r) => r.employeeId).toSet().length;
+      final bytes = buildAttendanceReport(rows: rows);
 
       await shareReportFile(
         bytes,
@@ -137,7 +134,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            LocaleKeys.reports_ready.tr(namedArgs: {'count': '${rows.length}'}),
+            LocaleKeys.reports_ready.tr(namedArgs: {'count': '$employeeCount'}),
           ),
         ),
       );
