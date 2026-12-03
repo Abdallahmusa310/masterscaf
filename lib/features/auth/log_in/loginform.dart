@@ -4,7 +4,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
 import 'package:masterscaf/core/theme/app_colors.dart';
-import 'package:masterscaf/core/theme/appfont_extntion.dart';
 import 'package:masterscaf/core/widgets/shared_button.dart';
 import 'package:masterscaf/core/widgets/shared_text_field.dart';
 import 'package:masterscaf/features/auth/data/auth_repository.dart';

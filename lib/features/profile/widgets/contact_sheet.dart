@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:masterscaf/core/theme/app_colors.dart';
-import 'package:masterscaf/features/profile/widgets/about%20lines.dart';
+import 'package:masterscaf/features/profile/widgets/about_lines.dart';
 import 'package:masterscaf/features/profile/widgets/contact_info.dart';
 import 'package:masterscaf/features/profile/widgets/contact_launcher.dart';
 import 'package:masterscaf/generated/locale_keys.g.dart';

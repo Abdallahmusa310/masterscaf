@@ -52,7 +52,7 @@ class AnimatedSwap extends StatelessWidget {
                 // The old content fades out and can no longer be tapped.
                 child: IgnorePointer(child: p),
               ),
-            if (current != null) current,
+            ?current,
           ],
         ),
         child: child,

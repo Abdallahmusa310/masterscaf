@@ -1,14 +1,13 @@
 // intl (re-exported by easy_localization) has its own TextDirection class,
 // which hides Flutter's TextDirection.ltr. Hide it here.
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:masterscaf/core/theme/app_colors.dart';
-import 'package:masterscaf/features/profile/widgets/about%20lines.dart';
-import 'package:masterscaf/features/profile/widgets/contact%20sheet.dart';
+import 'package:masterscaf/features/profile/widgets/about_lines.dart';
 import 'package:masterscaf/features/profile/widgets/contact_info.dart';
+import 'package:masterscaf/features/profile/widgets/contact_sheet.dart';
 import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
