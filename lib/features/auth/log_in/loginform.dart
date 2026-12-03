@@ -93,21 +93,20 @@ class _LoginFormState extends State<LoginForm> {
           onFieldSubmitted: (_) => _submit(),
         ),
 
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            onPressed: () {}, // TODO: forgot password
-            child: Text(
-              context.tr(LocaleKeys.login_forgot_password),
-              style: const TextStyle().appFont.copyWith(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w500,
-                color: Appcolors.orange,
-              ),
-            ),
-          ),
-        ),
-
+        // Align(
+        //   alignment: Alignment.centerRight,
+        //   child: TextButton(
+        //     onPressed: () {}, // TODO: forgot password
+        //     child: Text(
+        //       context.tr(LocaleKeys.login_forgot_password),
+        //       style: const TextStyle().appFont.copyWith(
+        //         fontSize: 14.sp,
+        //         fontWeight: FontWeight.w500,
+        //         color: Appcolors.orange,
+        //       ),
+        //     ),
+        //   ),
+        // ),
         SizedBox(height: 4.h),
 
         Sharedboutton(

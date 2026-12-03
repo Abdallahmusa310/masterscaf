@@ -7,11 +7,10 @@ import 'package:masterscaf/features/attendance/widgets/attendance_history_screen
 import 'package:masterscaf/features/attendance/widgets/hr_attendance_screen.dart';
 import 'package:masterscaf/features/attendance/widgets/reports_screen.dart';
 import 'package:masterscaf/features/audit/widgets/audit_log_screen.dart';
+import 'package:masterscaf/features/auth/auth_screen.dart';
 import 'package:masterscaf/features/auth/data/auth_repository.dart';
 import 'package:masterscaf/features/auth/data/auth_session.dart';
-import 'package:masterscaf/features/auth/log_in/login_screen.dart';
 import 'package:masterscaf/features/auth/pending/pending_screen.dart';
-import 'package:masterscaf/features/auth/sign_up/sign_up_screen.dart';
 import 'package:masterscaf/features/employee/widgets/employee_home_screen.dart';
 import 'package:masterscaf/features/employee/widgets/employee_shell.dart';
 import 'package:masterscaf/features/hr/widgets/hr_dashboard_screen.dart';
@@ -107,13 +106,15 @@ final GoRouter router = GoRouter(
         return const Splashscreen();
       },
     ),
+    // Login and sign up are one screen: switching between them happens
+    // inside AuthScreen (no page transition). Both paths stay valid.
     GoRoute(
       path: AppConstants.loginScreen,
-      pageBuilder: _page(const LoginScreen()),
+      pageBuilder: _page(const AuthScreen()),
     ),
     GoRoute(
       path: AppConstants.signUpScreen,
-      pageBuilder: _page(const SignUpScreen()),
+      pageBuilder: _page(const AuthScreen(initialMode: AuthMode.signUp)),
     ),
     GoRoute(
       path: AppConstants.pendingScreen,
@@ -293,6 +294,11 @@ final GoRouter router = GoRouter(
 String? _redirect(BuildContext context, GoRouterState state) {
   final session = AuthSession.instance;
   final loc = state.matchedLocation;
+
+  // The splash is never redirected away: it plays until its progress line is
+  // full and the session is ready, then opens the app itself
+  // (see Splashscreen._tryOpen), and this redirect picks the destination.
+  if (loc == AppConstants.splashScreen) return null;
 
   final authRoutes = <String>{
     AppConstants.loginScreen,

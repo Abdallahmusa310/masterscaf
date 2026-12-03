@@ -7,18 +7,20 @@ import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/shared_button.dart';
 import 'package:masterscaf/generated/locale_keys.g.dart';
 
-// TODO: set the real paths of the flag icons in your assets
-// (and make sure their folder is listed under `assets:` in pubspec.yaml).
 const String _arFlag = 'assets/svg/arIcon.svg';
 const String _enFlag = 'assets/svg/enIcon.svg';
 
-/// Language picker (Arabic / English) shown as a bottom sheet.
-/// The user selects a language and presses Confirm; only then the app language
-/// changes. easy_localization saves the choice on the device.
+void _rebuildEverything() {
+  void rebuild(Element element) {
+    element.markNeedsBuild();
+    element.visitChildren(rebuild);
+  }
+
+  WidgetsBinding.instance.rootElement?.visitChildren(rebuild);
+}
+
 class LanguageSheet extends StatefulWidget {
   const LanguageSheet({super.key});
-
-  /// Opens the sheet and applies the confirmed language.
   static Future<void> show(BuildContext context) async {
     final locale = await showModalBottomSheet<Locale>(
       context: context,
@@ -28,9 +30,13 @@ class LanguageSheet extends StatefulWidget {
       ),
       builder: (_) => const LanguageSheet(),
     );
-    if (locale != null && context.mounted) {
-      await context.setLocale(locale);
-    }
+    if (locale == null || !context.mounted) return;
+    if (locale.languageCode == context.locale.languageCode) return;
+
+    await context.setLocale(locale);
+
+    // After the app rebuilt with the new language, rebuild everything once.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildEverything());
   }
 
   @override

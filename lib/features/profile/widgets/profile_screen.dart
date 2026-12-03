@@ -12,6 +12,7 @@ import 'package:masterscaf/core/widgets/shared_button.dart';
 import 'package:masterscaf/features/auth/data/auth_repository.dart';
 import 'package:masterscaf/features/auth/data/auth_session.dart';
 import 'package:masterscaf/features/profile/data/profile_repository.dart';
+import 'package:masterscaf/features/profile/widgets/about_section.dart';
 import 'package:masterscaf/features/profile/widgets/change_password_sheet.dart';
 import 'package:masterscaf/features/profile/widgets/profile_header.dart';
 import 'package:masterscaf/features/profile/widgets/profile_links.dart';
@@ -179,6 +180,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               loaderColor: Appcolors.orange,
               onTap: _logout,
             ),
+            SizedBox(height: 28.h),
+            AboutSection(
+              employeeCode: p.employeeCode,
+              roleLabel: _roleLabel(role),
+            ),
+            SizedBox(height: 12.h),
           ]),
         ),
       ),

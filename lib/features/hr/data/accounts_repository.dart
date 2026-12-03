@@ -1,3 +1,4 @@
+import 'package:masterscaf/core/helper/localized_name.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PendingAccount {
@@ -5,13 +6,21 @@ class PendingAccount {
     required this.id,
     required this.name,
     required this.email,
-    this.departmentName,
+    this.departmentNameEn,
+    this.departmentNameAr,
   });
 
   final String id;
   final String name;
   final String email;
-  final String? departmentName;
+  final String? departmentNameEn;
+  final String? departmentNameAr;
+
+  /// The department name in the current app language.
+  String? get departmentName {
+    final en = departmentNameEn;
+    return en == null ? null : pickName(en, departmentNameAr);
+  }
 }
 
 class AccountsRepository {
@@ -25,7 +34,9 @@ class AccountsRepository {
     // (profiles <-> departments has two: department_id and manager_id).
     final rows = await _client
         .from('profiles')
-        .select('id, name, email, department:departments!department_id(name)')
+        .select(
+          'id, name, email, department:departments!department_id(name, name_ar)',
+        )
         .eq('status', 'pending')
         .order('created_at');
     return (rows as List).map((r) {
@@ -34,7 +45,8 @@ class AccountsRepository {
         id: r['id'] as String,
         name: r['name'] as String,
         email: r['email'] as String,
-        departmentName: dept?['name'] as String?,
+        departmentNameEn: dept?['name'] as String?,
+        departmentNameAr: dept?['name_ar'] as String?,
       );
     }).toList();
   }

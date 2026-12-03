@@ -15,7 +15,9 @@ class LocationException implements Exception {
 
 class LocationService {
   /// Asked only when the employee taps Check in / Check out. No background tracking.
-  Future<({double lat, double lng})> getCurrent() async {
+  /// [mocked] is true when Android says the position comes from a fake GPS
+  /// app (always false on iOS).
+  Future<({double lat, double lng, bool mocked})> getCurrent() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw const LocationException(LocationFailure.serviceDisabled);
     }
@@ -38,7 +40,11 @@ class LocationService {
           timeLimit: Duration(seconds: 20),
         ),
       );
-      return (lat: position.latitude, lng: position.longitude);
+      return (
+        lat: position.latitude,
+        lng: position.longitude,
+        mocked: position.isMocked,
+      );
     } catch (_) {
       throw const LocationException(LocationFailure.unavailable);
     }

@@ -15,7 +15,6 @@ import 'package:masterscaf/features/staff/data/staff_repository.dart';
 
 class StaffListScreen extends StatefulWidget {
   const StaffListScreen({super.key});
-
   @override
   State<StaffListScreen> createState() => _StaffListScreenState();
 }

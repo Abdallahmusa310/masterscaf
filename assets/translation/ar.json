@@ -15,6 +15,18 @@
         "button": "تحميل التحديث"
     },
     "profile": {
+        "about_contact_title": "تواصل معنا",
+        "about_contact_email": "البريد الإلكتروني",
+        "about_contact_whatsapp": "واتساب",
+        "about_contact_call": "اتصال",
+        "about_launch_failed": "تعذر فتح هذا الخيار على جهازك",
+        "about_developed_by": "تم التطوير بواسطة",
+        "about_version": "إصدار التطبيق",
+        "about_contact": "تواصل معنا",
+        "about_copy_info": "نسخ بيانات التطبيق",
+        "about_copied": "تم نسخ البيانات",
+        "about_mail_failed": "تعذر فتح تطبيق البريد. الإيميل: {}",
+        "about_rights": "جميع الحقوق محفوظة\n© {} MasterScaff – قسم تقنية المعلومات",
         "role_hr": "الموارد البشرية",
         "role_manager": "مدير القسم",
         "role_employee": "موظف",
@@ -85,6 +97,9 @@
         "try_again": "حاول مرة أخرى"
     },
     "hr_attendance": {
+        "distance_m_away": "على بعد {value} م",
+        "distance_km_away": "على بعد {value} كم",
+        "outside_area": "خارج منطقة العمل",
         "today": "اليوم",
         "seven_days": "7 أيام",
         "this_month": "هذا الشهر",
@@ -551,5 +566,9 @@
         "inside": "داخل نطاق العمل",
         "outside": "خارج نطاق العمل",
         "unknown": "المسافة غير متاحة (لم يكن هناك موقع محدد وقتها)"
+    },
+    "department_field": {
+        "empty": "لا توجد أقسام بعد. تواصل مع الموارد البشرية.",
+        "select_error": "اختر قسمك"
     }
 }

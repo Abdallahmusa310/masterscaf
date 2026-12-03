@@ -105,8 +105,8 @@ class _CheckInCardState extends State<CheckInCard> with WidgetsBindingObserver {
       setState(() => _busyText = LocaleKeys.attendance_check_in_saving.tr());
 
       final record = checkIn
-          ? await _repo.checkIn(pos.lat, pos.lng)
-          : await _repo.checkOut(pos.lat, pos.lng);
+          ? await _repo.checkIn(pos.lat, pos.lng, mocked: pos.mocked)
+          : await _repo.checkOut(pos.lat, pos.lng, mocked: pos.mocked);
       if (!mounted) return;
 
       _loadSeq++; // drop any older load still in flight

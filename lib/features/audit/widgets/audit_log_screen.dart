@@ -1,16 +1,20 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:easy_localization/easy_localization.dart';
-import 'package:masterscaf/generated/locale_keys.g.dart';
 import 'package:masterscaf/core/error/error_banner.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
-import 'package:masterscaf/core/theme/app_colors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/app_page.dart';
+import 'package:masterscaf/core/widgets/page_states.dart';
 import 'package:masterscaf/features/audit/data/audit_entry.dart';
 import 'package:masterscaf/features/audit/data/audit_repository.dart';
+import 'package:masterscaf/features/audit/widgets/log/audit_details_sheet.dart';
+import 'package:masterscaf/features/audit/widgets/log/audit_entry_tile.dart';
+import 'package:masterscaf/features/audit/widgets/log/audit_filters.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
-/// HR: who changed what and when (read-only).
+/// HR: who changed what and when (read-only). This screen loads the entries;
+/// the filters, the row and the details sheet are widgets in `log/`.
 class AuditLogScreen extends StatefulWidget {
   const AuditLogScreen({super.key});
 
@@ -19,58 +23,18 @@ class AuditLogScreen extends StatefulWidget {
 }
 
 class _AuditLogScreenState extends State<AuditLogScreen> {
-  static const _entityFilters = <(String, String)>[
-    ('all', 'all'),
-    ('attendance', 'attendance'),
-    ('profiles', 'accounts'),
-    ('settings', 'settings'),
-    ('holidays', 'holidays'),
-    ('departments', 'departments'),
-  ];
-
-  static const _periodFilters = <(String, String)>[
-    ('today', 'today'),
-    ('week', 'seven_days'),
-    ('month', 'thirty_days'),
-    ('all', 'all_time'),
-  ];
-
   final _repo = AuditRepository();
 
-  String _entity = 'all';
-  String _period = 'week';
+  AuditEntityFilter _entity = AuditEntityFilter.all;
+  AuditPeriod _period = AuditPeriod.week;
 
   List<AuditEntry> _entries = [];
   bool _truncated = false;
   bool _loading = true;
   String? _error;
 
-  String get _locale => context.locale.toString();
-
-  String _formatStamp(DateTime date) =>
-      DateFormat('d MMM, hh:mm a', _locale).format(date);
-
-  String _entityLabel(String key) {
-    return switch (key) {
-      'all' => LocaleKeys.audit_log_filter_all.tr(),
-      'attendance' => LocaleKeys.audit_log_filter_attendance.tr(),
-      'accounts' => LocaleKeys.audit_log_filter_accounts.tr(),
-      'settings' => LocaleKeys.audit_log_filter_settings.tr(),
-      'holidays' => LocaleKeys.audit_log_filter_holidays.tr(),
-      'departments' => LocaleKeys.audit_log_filter_departments.tr(),
-      _ => key,
-    };
-  }
-
-  String _periodLabel(String key) {
-    return switch (key) {
-      'today' => LocaleKeys.audit_log_period_today.tr(),
-      'seven_days' => LocaleKeys.audit_log_period_seven_days.tr(),
-      'thirty_days' => LocaleKeys.audit_log_period_thirty_days.tr(),
-      'all_time' => LocaleKeys.audit_log_period_all_time.tr(),
-      _ => key,
-    };
-  }
+  // Only the newest load may update the screen (a slow old answer is ignored).
+  int _loadSeq = 0;
 
   @override
   void initState() {
@@ -78,112 +42,43 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
     _load();
   }
 
-  DateTime? get _since {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-
-    return switch (_period) {
-      'today' => today,
-      'week' => today.subtract(const Duration(days: 6)),
-      'month' => today.subtract(const Duration(days: 29)),
-      _ => null,
-    };
-  }
-
+  /// [silent] keeps the list on screen (no spinner): used for pull-to-refresh.
+  /// A silent failure shows a snackbar instead of replacing the list with an
+  /// error.
   Future<void> _load({bool silent = false}) async {
+    final seq = ++_loadSeq;
     if (!silent) {
       setState(() {
         _loading = true;
         _error = null;
       });
     }
-
     try {
       final result = await _repo.fetch(
-        entity: _entity == 'all' ? null : _entity,
-        since: _since,
+        entity: _entity.entity,
+        since: _period.since,
       );
-
-      if (!mounted) return;
-
+      if (!mounted || seq != _loadSeq) return;
       setState(() {
         _entries = result.entries;
         _truncated = result.truncated;
+        _loading = false;
         _error = null;
       });
     } catch (e) {
       debugPrint('AUDIT ERROR: ${e.runtimeType} -> $e');
-
-      if (!mounted) return;
-      setState(() => _error = mapError(e));
-    } finally {
-      if (mounted) setState(() => _loading = false);
+      if (!mounted || seq != _loadSeq) return;
+      final message = mapError(e);
+      setState(() {
+        _loading = false;
+        if (!silent) _error = message;
+      });
+      if (silent) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
+      }
     }
-  }
-
-  void _setEntity(String value) {
-    setState(() => _entity = value);
-    _load();
-  }
-
-  void _setPeriod(String value) {
-    setState(() => _period = value);
-    _load();
-  }
-
-  IconData _icon(String entity) => switch (entity) {
-    'attendance' => Icons.edit_calendar_outlined,
-    'settings' => Icons.settings_outlined,
-    'profiles' => Icons.manage_accounts_outlined,
-    'holidays' => Icons.event_outlined,
-    'departments' => Icons.apartment_outlined,
-    _ => Icons.history,
-  };
-
-  void _showDetails(AuditEntry e) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Appcolors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(20.w),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(e.title, style: AppText.title),
-              SizedBox(height: 4.h),
-              Text(
-                '${e.actorName} · ${_formatStamp(e.createdAt)}',
-                style: AppText.caption,
-              ),
-              if (e.reason != null && e.reason!.isNotEmpty) ...[
-                SizedBox(height: 12.h),
-                Text(LocaleKeys.audit_log_reason.tr(), style: AppText.caption),
-                Text(e.reason!, style: AppText.body),
-              ],
-              if (e.changes.isNotEmpty) ...[
-                SizedBox(height: 16.h),
-                Text(
-                  LocaleKeys.audit_log_what_changed.tr(),
-                  style: AppText.bodyBold,
-                ),
-                SizedBox(height: 8.h),
-                for (final c in e.changes) ...[
-                  Text(c.label, style: AppText.caption),
-                  Text('${c.from}  →  ${c.to}', style: AppText.body),
-                  SizedBox(height: 8.h),
-                ],
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -191,66 +86,36 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
     return AppPage(
       showBack: true,
       onRefresh: () => _load(silent: true),
-      children: _content(),
+      children: [
+        Text(context.tr(LocaleKeys.audit_log_title), style: AppText.h1),
+        SizedBox(height: 4.h),
+        Text(
+          context.tr(LocaleKeys.audit_log_description),
+          style: AppText.secondary,
+        ),
+        SizedBox(height: 12.h),
+        AuditFilters(
+          period: _period,
+          entity: _entity,
+          onPeriod: (p) {
+            setState(() => _period = p);
+            _load();
+          },
+          onEntity: (e) {
+            setState(() => _entity = e);
+            _load();
+          },
+        ),
+        SizedBox(height: 12.h),
+        ..._list(),
+      ],
     );
   }
 
-  List<Widget> _content() {
-    return [
-      Text(LocaleKeys.audit_log_title.tr(), style: AppText.h1),
-      SizedBox(height: 4.h),
-      Text(LocaleKeys.audit_log_description.tr(), style: AppText.secondary),
-      SizedBox(height: 12.h),
-      Wrap(
-        spacing: 8.w,
-        children: [
-          for (final f in _periodFilters)
-            _chip(_periodLabel(f.$2), _period == f.$1, () => _setPeriod(f.$1)),
-        ],
-      ),
-      SizedBox(height: 4.h),
-      Wrap(
-        spacing: 8.w,
-        children: [
-          for (final f in _entityFilters)
-            _chip(_entityLabel(f.$2), _entity == f.$1, () => _setEntity(f.$1)),
-        ],
-      ),
-      SizedBox(height: 12.h),
-      ..._list(),
-    ];
-  }
-
-  Widget _chip(String label, bool selected, VoidCallback onTap) => ChoiceChip(
-    label: Text(label, style: AppText.badge),
-    selected: selected,
-    showCheckmark: false,
-    backgroundColor: Appcolors.white,
-    selectedColor: Appcolors.orange.withValues(alpha: 0.25),
-    side: const BorderSide(color: Appcolors.border),
-    onSelected: (_) => onTap(),
-  );
-
   List<Widget> _list() {
-    if (_loading) {
-      return [
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: 48.h),
-          child: const Center(
-            child: CircularProgressIndicator(color: Appcolors.orange),
-          ),
-        ),
-      ];
-    }
-
+    if (_loading) return const [PageLoading()];
     if (_error != null) {
-      return [
-        ErrorBanner(message: _error!),
-        TextButton(
-          onPressed: _load,
-          child: Text(LocaleKeys.common_retry.tr(), style: AppText.link),
-        ),
-      ];
+      return [PageError(message: _error!, onRetry: _load)];
     }
 
     if (_entries.isEmpty) {
@@ -259,7 +124,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
           padding: EdgeInsets.symmetric(vertical: 32.h),
           child: Center(
             child: Text(
-              LocaleKeys.audit_log_empty.tr(),
+              context.tr(LocaleKeys.audit_log_empty),
               style: AppText.secondary,
             ),
           ),
@@ -270,68 +135,17 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
     return [
       if (_truncated) ...[
         ErrorBanner(
-          message: LocaleKeys.audit_log_truncated.tr(
+          message: context.tr(
+            LocaleKeys.audit_log_truncated,
             namedArgs: {'limit': '${AuditRepository.limit}'},
           ),
         ),
         SizedBox(height: 8.h),
       ],
-      for (final e in _entries) ...[_item(e), SizedBox(height: 8.h)],
+      for (final e in _entries) ...[
+        AuditEntryTile(entry: e, onTap: () => showAuditDetails(context, e)),
+        SizedBox(height: 8.h),
+      ],
     ];
-  }
-
-  Widget _item(AuditEntry e) {
-    final radius = BorderRadius.circular(14.r);
-
-    return Material(
-      color: Appcolors.white,
-      borderRadius: radius,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: () => _showDetails(e),
-        child: Padding(
-          padding: EdgeInsets.all(14.w),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                radius: 18.r,
-                backgroundColor: Appcolors.black,
-                child: Icon(
-                  _icon(e.entity),
-                  size: 18.sp,
-                  color: Appcolors.orange,
-                ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(e.title, style: AppText.bodyBold),
-                    SizedBox(height: 2.h),
-                    Text(
-                      '${e.actorName} · ${_formatStamp(e.createdAt)}',
-                      style: AppText.caption,
-                    ),
-                    if (e.reason != null && e.reason!.isNotEmpty) ...[
-                      SizedBox(height: 2.h),
-                      Text(
-                        '${LocaleKeys.audit_log_reason.tr()}: ${e.reason}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.caption,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (e.changes.isNotEmpty || (e.reason ?? '').isNotEmpty)
-                const Icon(Icons.chevron_right),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }

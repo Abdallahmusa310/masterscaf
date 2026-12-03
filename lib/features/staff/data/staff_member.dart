@@ -1,3 +1,5 @@
+import 'package:masterscaf/core/helper/localized_name.dart';
+
 class StaffMember {
   const StaffMember({
     required this.id,
@@ -7,7 +9,8 @@ class StaffMember {
     required this.status,
     this.employeeCode,
     this.departmentId,
-    this.departmentName,
+    this.departmentNameEn,
+    this.departmentNameAr,
   });
 
   final String id;
@@ -17,10 +20,17 @@ class StaffMember {
   final String status; // active | disabled
   final String? employeeCode;
   final String? departmentId;
-  final String? departmentName;
+  final String? departmentNameEn;
+  final String? departmentNameAr;
 
   bool get isDisabled => status == 'disabled';
   bool get isHr => role == 'hr';
+
+  /// The department name in the current app language.
+  String? get departmentName {
+    final en = departmentNameEn;
+    return en == null ? null : pickName(en, departmentNameAr);
+  }
 
   factory StaffMember.fromJson(Map<String, dynamic> json) {
     final dept = json['department'] as Map<String, dynamic>?;
@@ -32,7 +42,8 @@ class StaffMember {
       status: json['status'] as String,
       employeeCode: json['employee_code'] as String?,
       departmentId: json['department_id'] as String?,
-      departmentName: dept?['name'] as String?,
+      departmentNameEn: dept?['name'] as String?,
+      departmentNameAr: dept?['name_ar'] as String?,
     );
   }
 }

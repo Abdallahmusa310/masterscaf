@@ -9,6 +9,8 @@ import 'package:masterscaf/features/attendance/data/attendance_record.dart';
 import 'package:masterscaf/generated/locale_keys.g.dart';
 
 /// One attendance record in the HR list.
+/// It also shows how far the employee was from the place they are compared
+/// with (company location or the work location set by HR).
 class AttendanceRecordTile extends StatelessWidget {
   const AttendanceRecordTile({
     super.key,
@@ -71,9 +73,89 @@ class AttendanceRecordTile extends StatelessWidget {
                     ),
                 ],
               ),
+              _DistanceLine(
+                label: context.tr(LocaleKeys.attendance_details_check_in),
+                distanceM: r.checkInDistanceM,
+                inRange: r.checkInInRange,
+                place: r.checkInPlace,
+              ),
+              if (out != null)
+                _DistanceLine(
+                  label: context.tr(LocaleKeys.attendance_details_check_out),
+                  distanceM: r.checkOutDistanceM,
+                  inRange: r.checkOutInRange,
+                  place: r.checkOutPlace,
+                ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "Check-in: 120 m away · Main office". Green inside the work area, red
+/// outside it. Shows nothing when there is no distance and no in-range flag
+/// (old records).
+class _DistanceLine extends StatelessWidget {
+  const _DistanceLine({
+    required this.label,
+    required this.distanceM,
+    required this.inRange,
+    this.place,
+  });
+
+  final String label;
+  final num? distanceM;
+  final bool? inRange;
+  final String? place;
+
+  String _distance(BuildContext context, num meters) {
+    if (meters >= 1000) {
+      return context.tr(
+        LocaleKeys.hr_attendance_distance_km_away,
+        namedArgs: {'value': westernDigits((meters / 1000).toStringAsFixed(1))},
+      );
+    }
+    return context.tr(
+      LocaleKeys.hr_attendance_distance_m_away,
+      namedArgs: {'value': westernDigits('${meters.round()}')},
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = distanceM;
+    final p = place;
+
+    final parts = <String>[
+      if (inRange == false) context.tr(LocaleKeys.hr_attendance_outside_area),
+      if (m != null) _distance(context, m),
+      if (p != null && p.isNotEmpty) p,
+    ];
+    if (parts.isEmpty) return const SizedBox.shrink();
+
+    final color = switch (inRange) {
+      true => Appcolors.successFg,
+      false => Appcolors.errorFg,
+      null => Appcolors.hint,
+    };
+
+    return Padding(
+      padding: EdgeInsets.only(top: 4.h),
+      child: Row(
+        children: [
+          Icon(Icons.place_outlined, size: 14.sp, color: color),
+          SizedBox(width: 4.w),
+          Expanded(
+            child: Text(
+              '$label: ${parts.join(' · ')}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.caption.copyWith(color: color),
+            ),
+          ),
+        ],
       ),
     );
   }

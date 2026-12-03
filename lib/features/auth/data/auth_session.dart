@@ -17,6 +17,12 @@ class AuthSession extends ChangeNotifier {
 
   static final AuthSession instance = AuthSession._();
 
+  /// Max time to wait for the role. Without a limit, a bad connection makes
+  /// the token refresh retry for minutes and the splash screen never ends.
+  /// After this the role load counts as failed and the status screen shows
+  /// its retry button.
+  static const _roleLoadTimeout = Duration(seconds: 8);
+
   final AuthRepository _repo = AuthRepository();
   late final StreamSubscription<AuthState> _sub;
 
@@ -114,7 +120,7 @@ class AuthSession extends ChangeNotifier {
     }
 
     try {
-      final role = await _repo.fetchRole();
+      final role = await _repo.fetchRole().timeout(_roleLoadTimeout);
       if (epoch != _epoch) return; // signed out / switched user meanwhile
       _role = role;
       _roleOwner = uid;

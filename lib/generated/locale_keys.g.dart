@@ -12,6 +12,18 @@ abstract class  LocaleKeys {
   static const update_title = 'update.title';
   static const update_message = 'update.message';
   static const update_button = 'update.button';
+  static const profile_about_contact_title = 'profile.about_contact_title';
+  static const profile_about_contact_email = 'profile.about_contact_email';
+  static const profile_about_contact_whatsapp = 'profile.about_contact_whatsapp';
+  static const profile_about_contact_call = 'profile.about_contact_call';
+  static const profile_about_launch_failed = 'profile.about_launch_failed';
+  static const profile_about_developed_by = 'profile.about_developed_by';
+  static const profile_about_version = 'profile.about_version';
+  static const profile_about_contact = 'profile.about_contact';
+  static const profile_about_copy_info = 'profile.about_copy_info';
+  static const profile_about_copied = 'profile.about_copied';
+  static const profile_about_mail_failed = 'profile.about_mail_failed';
+  static const profile_about_rights = 'profile.about_rights';
   static const profile_role_hr = 'profile.role_hr';
   static const profile_role_manager = 'profile.role_manager';
   static const profile_role_employee = 'profile.role_employee';
@@ -74,6 +86,9 @@ abstract class  LocaleKeys {
   static const attendance_check_in_location_unavailable = 'attendance_check_in.location_unavailable';
   static const attendance_check_in_open_settings = 'attendance_check_in.open_settings';
   static const attendance_check_in_try_again = 'attendance_check_in.try_again';
+  static const hr_attendance_distance_m_away = 'hr_attendance.distance_m_away';
+  static const hr_attendance_distance_km_away = 'hr_attendance.distance_km_away';
+  static const hr_attendance_outside_area = 'hr_attendance.outside_area';
   static const hr_attendance_today = 'hr_attendance.today';
   static const hr_attendance_seven_days = 'hr_attendance.seven_days';
   static const hr_attendance_this_month = 'hr_attendance.this_month';
@@ -454,5 +469,7 @@ abstract class  LocaleKeys {
   static const attendance_distance_inside = 'attendance_distance.inside';
   static const attendance_distance_outside = 'attendance_distance.outside';
   static const attendance_distance_unknown = 'attendance_distance.unknown';
+  static const department_field_empty = 'department_field.empty';
+  static const department_field_select_error = 'department_field.select_error';
 
 }

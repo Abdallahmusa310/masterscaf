@@ -4,11 +4,19 @@ import 'package:masterscaf/core/theme/app_colors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 
 /// Round avatar with the first letters of the first two words of [name].
+/// [style] is the text style before the orange color is applied
+/// (defaults to the large heading style).
 class InitialsAvatar extends StatelessWidget {
-  const InitialsAvatar({super.key, required this.name, this.radius = 36});
+  const InitialsAvatar({
+    super.key,
+    required this.name,
+    this.radius = 36,
+    this.style,
+  });
 
   final String name;
   final double radius;
+  final TextStyle? style;
 
   String get _initials {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
@@ -22,7 +30,7 @@ class InitialsAvatar extends StatelessWidget {
       backgroundColor: Appcolors.black,
       child: Text(
         _initials,
-        style: AppText.h2.copyWith(color: Appcolors.orange),
+        style: (style ?? AppText.h2).copyWith(color: Appcolors.orange),
       ),
     );
   }

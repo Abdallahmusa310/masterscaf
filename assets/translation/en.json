@@ -15,6 +15,18 @@
         "button": "Download update"
     },
     "profile": {
+        "about_contact_title": "Contact us",
+        "about_contact_email": "Email",
+        "about_contact_whatsapp": "WhatsApp",
+        "about_contact_call": "Call",
+        "about_launch_failed": "Couldn't open this option on your device",
+        "about_version": "App version",
+        "about_contact": "Contact us",
+        "about_copy_info": "Copy app info",
+        "about_copied": "App info copied",
+        "about_mail_failed": "Couldn't open the mail app. Email: {}",
+        "about_rights": "All rights reserved\n© {} MasterScaff – IT Department",
+        "about_developed_by": "Developed by",
         "role_hr": "HR",
         "role_manager": "Department manager",
         "role_employee": "Employee",
@@ -85,6 +97,9 @@
         "try_again": "Try again"
     },
     "hr_attendance": {
+        "distance_m_away": "{value} m away",
+        "distance_km_away": "{value} km away",
+        "outside_area": "Outside work area",
         "today": "Today",
         "seven_days": "7 days",
         "this_month": "This month",
@@ -536,5 +551,9 @@
         "inside": "Inside work area",
         "outside": "Outside work area",
         "unknown": "Distance not available (no location was set at that time)"
+    },
+    "department_field": {
+        "empty": "No departments yet. Please contact HR.",
+        "select_error": "Select your department"
     }
 }

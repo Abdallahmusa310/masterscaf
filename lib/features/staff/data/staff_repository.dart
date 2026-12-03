@@ -3,14 +3,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class StaffRepository {
   StaffRepository([SupabaseClient? client])
-      : _client = client ?? Supabase.instance.client;
+    : _client = client ?? Supabase.instance.client;
 
   final SupabaseClient _client;
 
   // "!department_id" picks the right relationship (profiles <-> departments has two).
   static const _select =
       'id, name, email, employee_code, role, status, department_id, '
-      'department:departments!department_id(name)';
+      'department:departments!department_id(name, name_ar)';
 
   /// RLS decides who is returned: HR sees everyone, a manager sees their department.
   Future<List<StaffMember>> fetchStaff() async {
@@ -25,8 +25,11 @@ class StaffRepository {
   }
 
   Future<StaffMember> fetchOne(String id) async {
-    final row =
-        await _client.from('profiles').select(_select).eq('id', id).single();
+    final row = await _client
+        .from('profiles')
+        .select(_select)
+        .eq('id', id)
+        .single();
     return StaffMember.fromJson(Map<String, dynamic>.from(row));
   }
 
@@ -48,8 +51,11 @@ class StaffRepository {
       _update(id, {'status': status});
 
   Future<void> _update(String id, Map<String, dynamic> values) async {
-    final updated =
-        await _client.from('profiles').update(values).eq('id', id).select('id');
+    final updated = await _client
+        .from('profiles')
+        .update(values)
+        .eq('id', id)
+        .select('id');
     if ((updated as List).isEmpty) {
       throw StateError('Update blocked (no rows changed).');
     }

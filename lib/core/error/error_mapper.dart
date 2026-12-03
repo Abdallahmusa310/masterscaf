@@ -10,10 +10,15 @@ const _timeout = 'The request took too long. Please try again.';
 const _sessionExpired = 'Your session expired. Please log in again.';
 const _forbidden = 'You are not allowed to do this.';
 
-/// Backend exception codes (raised by the SQL functions) -> user messages.
 const Map<String, String> _codeMessages = {
   'ACCOUNT_NOT_ACTIVE': 'Your account is not active yet.',
   'LOCATION_REQUIRED': 'Location is required. Turn on GPS and try again.',
+  'MOCK_LOCATION':
+      'A fake location was detected. Turn off any mock location app and try again.',
+  'DEVICE_REQUIRED': 'Please update the app to check in.',
+  'DEVICE_MISMATCH':
+      'This account is linked to another phone. Ask HR to reset your device.',
+  'DEVICE_IN_USE': 'This phone is already linked to another employee.',
   'ALREADY_CHECKED_IN': 'You already checked in today.',
   'NO_CHECK_IN': 'You need to check in before you check out.',
   'ALREADY_CHECKED_OUT': 'You already checked out today.',

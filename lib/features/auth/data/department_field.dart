@@ -1,27 +1,19 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:masterscaf/core/error/error_mapper.dart';
 import 'package:masterscaf/core/theme/app_colors.dart';
 import 'package:masterscaf/core/theme/app_text.dart';
 import 'package:masterscaf/core/widgets/shared_dropdown_field.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:masterscaf/features/auth/data/departments_repository.dart';
+import 'package:masterscaf/generated/locale_keys.g.dart';
 
-class Department {
-  const Department({required this.id, required this.name});
+// The screens that import Department from here keep working.
+export 'package:masterscaf/features/auth/data/departments_repository.dart'
+    show Department;
 
-  final String id;
-  final String name;
-}
-
-Future<List<Department>> fetchDepartments() async {
-  final rows = await Supabase.instance.client
-      .from('departments')
-      .select('id, name')
-      .order('name');
-  return (rows as List)
-      .map((r) => Department(id: r['id'] as String, name: r['name'] as String))
-      .toList();
-}
+Future<List<Department>> fetchDepartments() =>
+    DepartmentsRepository().fetchAll();
 
 class DepartmentField extends StatefulWidget {
   const DepartmentField({super.key, required this.onChanged});
@@ -45,6 +37,8 @@ class _DepartmentFieldState extends State<DepartmentField> {
 
   @override
   Widget build(BuildContext context) {
+    final selectError = context.tr(LocaleKeys.department_field_select_error);
+
     return FutureBuilder<List<Department>>(
       future: _future,
       builder: (context, snapshot) {
@@ -65,25 +59,29 @@ class _DepartmentFieldState extends State<DepartmentField> {
               ),
               TextButton(
                 onPressed: _retry,
-                child: Text('Retry', style: AppText.link),
+                child: Text(
+                  context.tr(LocaleKeys.common_retry),
+                  style: AppText.link,
+                ),
               ),
             ],
           );
         }
+
         final departments = snapshot.data!;
         if (departments.isEmpty) {
           return Text(
-            'No departments yet. Please contact HR.',
+            context.tr(LocaleKeys.department_field_empty),
             style: AppText.secondary,
           );
         }
         return SharedDropdownField<String>(
-          hintText: 'Department',
+          hintText: context.tr(LocaleKeys.profile_department),
           items: [
             for (final d in departments)
-              DropdownMenuItem(value: d.id, child: Text(d.name)),
+              DropdownMenuItem(value: d.id, child: Text(d.displayName)),
           ],
-          validator: (v) => v == null ? 'Select your department' : null,
+          validator: (v) => v == null ? selectError : null,
           onChanged: widget.onChanged,
         );
       },

@@ -1,3 +1,4 @@
+import 'package:masterscaf/core/helper/localized_name.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class MyProfile {
@@ -5,13 +6,21 @@ class MyProfile {
     required this.name,
     required this.email,
     this.employeeCode,
-    this.departmentName,
+    this.departmentNameEn,
+    this.departmentNameAr,
   });
 
   final String name;
   final String email;
   final String? employeeCode;
-  final String? departmentName;
+  final String? departmentNameEn;
+  final String? departmentNameAr;
+
+  /// The department name in the current app language.
+  String? get departmentName {
+    final en = departmentNameEn;
+    return en == null ? null : pickName(en, departmentNameAr);
+  }
 }
 
 class ProfileRepository {
@@ -36,7 +45,8 @@ class ProfileRepository {
     final row = await _client
         .from('profiles')
         .select(
-          'name, email, employee_code, department:departments!department_id(name)',
+          'name, email, employee_code, '
+          'department:departments!department_id(name, name_ar)',
         )
         .eq('id', uid)
         .single();
@@ -45,7 +55,8 @@ class ProfileRepository {
       name: row['name'] as String,
       email: row['email'] as String,
       employeeCode: row['employee_code'] as String?,
-      departmentName: dept?['name'] as String?,
+      departmentNameEn: dept?['name'] as String?,
+      departmentNameAr: dept?['name_ar'] as String?,
     );
   }
 
